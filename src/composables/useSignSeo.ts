@@ -327,9 +327,11 @@ export function useHomeSeo() {
           '@graph': [
             {
               '@type': 'WebSite',
+              '@id': `${SITE_URL}/#website`,
               name: SITE_NAME,
               url: SITE_URL,
               description,
+              publisher: { '@id': `${SITE_URL}/#organization` },
               potentialAction: {
                 '@type': 'SearchAction',
                 target: {
@@ -341,6 +343,7 @@ export function useHomeSeo() {
             },
             {
               '@type': 'Organization',
+              '@id': `${SITE_URL}/#organization`,
               name: SITE_NAME,
               url: SITE_URL,
               logo: `${SITE_URL}/apple-touch-icon.png`,

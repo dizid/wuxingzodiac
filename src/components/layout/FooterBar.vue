@@ -131,7 +131,8 @@ const animalLinksCol2 = [
       <!-- Bottom bar -->
       <div class="mt-12 pt-6 border-t border-ash-800/50 flex flex-col sm:flex-row items-center justify-between gap-3">
         <p class="text-sm text-ash-600">
-          &copy; {{ currentYear }} Wu Xing Zodiac
+          &copy; {{ currentYear }} Wu Xing Zodiac &middot; made by
+          <a href="https://dizid.com/" target="_blank" rel="noopener" class="hover:text-ash-400 transition-colors">Dizid</a>
         </p>
         <div class="flex items-center gap-4">
           <RouterLink to="/about" class="text-xs text-ash-600 hover:text-ash-400 transition-colors">About</RouterLink>

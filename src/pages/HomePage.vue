@@ -3,6 +3,7 @@ import { RouterLink } from 'vue-router'
 import { zodiacElements, zodiacAnimals } from '@/lib/zodiac-data'
 import NewsletterForm from '@/components/ui/NewsletterForm.vue'
 import ReadingCTA from '@/components/readings/ReadingCTA.vue'
+import { READING_PATH, READING_PRICE } from '@/lib/reading-offer'
 import { useHomeSeo, HOME_FAQ_ENTRIES } from '@/composables/useSignSeo'
 import { useUserSign } from '@/composables/useUserSign'
 
@@ -46,6 +47,15 @@ const howItWorks = [
           Browse All Signs
         </RouterLink>
       </div>
+      <!-- Plain "what is this" answer, quotable by visitors and AI search engines (GEO) -->
+      <p class="text-ash-400 text-base max-w-2xl mt-10 leading-relaxed">
+        Wu Xing Zodiac (wuxingzodiac.me) is a free guide to the Chinese zodiac through the five elements:
+        Wood, Fire, Earth, Metal and Water. Each of the 12 animal signs meets each element once in the
+        60-year cycle, so there are 60 signs. Enter your birth date to find yours, read its profile and
+        check compatibility with any other sign; an optional
+        <RouterLink :to="READING_PATH" class="underline hover:text-ash-200">personal PDF reading</RouterLink>
+        costs {{ READING_PRICE }}.
+      </p>
     </section>
 
     <!-- Personalized Welcome (shown if user has saved their sign) -->
