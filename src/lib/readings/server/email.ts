@@ -4,7 +4,8 @@
 // The finished PDF is attached and sent to the buyer — this is the only
 // copy. Uses Resend's REST API directly (no SDK needed for one call).
 // Requires RESEND_API_KEY (send-only key for the wuxingzodiac.me domain).
-// SUPPORT_EMAIL (optional) receives failure alerts and customer replies.
+// SUPPORT_EMAIL (optional) receives customer replies and failure alerts;
+// alerts fall back to OWNER_EMAIL (the support address shown on the site).
 
 import { READING_TYPES, type ReadingInput } from '../types'
 import type { ReadingContext } from './context'
@@ -12,6 +13,8 @@ import { esc, escMultiline } from './templates/base'
 
 const RESEND_ENDPOINT = 'https://api.resend.com/emails'
 const FROM_ADDRESS = 'Wu Xing Zodiac <readings@wuxingzodiac.me>'
+// Shown as the support contact on /report/download and /privacy
+export const OWNER_EMAIL = 'marc@dizid.com'
 
 interface ResendAttachment {
   filename: string
@@ -112,10 +115,13 @@ export async function sendReadingEmail(to: string, ctx: ReadingContext, pdf: Buf
   })
 }
 
-/** Tell the site owner a paid reading could not be delivered. Never throws. */
+/**
+ * Tell the site owner a paid reading could not be delivered. Never throws.
+ * Goes to SUPPORT_EMAIL, or OWNER_EMAIL when that isn't set, so an alert is
+ * never silently skipped.
+ */
 export async function sendOwnerAlert(subject: string, body: string): Promise<void> {
-  const to = process.env.SUPPORT_EMAIL
-  if (!to) return
+  const to = process.env.SUPPORT_EMAIL?.trim() || OWNER_EMAIL
   try {
     await sendEmail({ from: FROM_ADDRESS, to: [to], subject: `[wuxingzodiac] ${subject}`, html: `<pre>${esc(body)}</pre>`, text: body })
   } catch (error) {

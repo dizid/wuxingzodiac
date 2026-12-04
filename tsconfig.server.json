@@ -6,6 +6,7 @@
     "netlify/functions/stripe-webhook.ts",
     "netlify/functions/download-report.ts",
     "netlify/functions/generate-reading-background.ts",
+    "netlify/functions/reading-sweeper.ts",
     "scripts/generate-sample-reading.ts"
   ],
   "exclude": ["src/**/__tests__/*"],
