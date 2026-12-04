@@ -1,0 +1,300 @@
+// @vitest-environment node
+// T-0693: a paid $9.90 reading must reach the buyer by email, and a failure
+// must never leave the order silently stuck or send the reading twice.
+// Lives outside netlify/functions/ so Netlify never mistakes it for a function.
+// Stripe, Neon, Claude/PDF rendering and Resend are all mocked: nothing here
+// talks to a live service, spends money or sends an email.
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
+import type { Context } from '@netlify/functions'
+import stripeWebhook from '../functions/stripe-webhook'
+import generateReadingBackground from '../functions/generate-reading-background'
+import { toStripeMetadata, type ReadingInput } from '../../src/lib/readings/types'
+
+const {
+  retrieveSession, constructEvent, sqlCalls, generateReading, order, markDelivered, markFailed,
+} = vi.hoisted(() => ({
+  retrieveSession: vi.fn(),
+  constructEvent: vi.fn(),
+  sqlCalls: [] as string[],
+  generateReading: vi.fn(),
+  // In-memory stand-in for the report_orders row of the test order
+  order: { status: 'queued' as string, attempts: 0, claimError: null as Error | null },
+  markDelivered: vi.fn(),
+  markFailed: vi.fn(),
+}))
+
+// `new Stripe(key)` needs a constructable mock, so a function, not an arrow
+vi.mock('stripe', () => ({
+  default: vi.fn(function () {
+    return {
+      checkout: { sessions: { retrieve: retrieveSession } },
+      webhooks: { constructEvent },
+    }
+  }),
+}))
+
+// The webhook's INSERT only needs to succeed; the SQL text is recorded
+vi.mock('@neondatabase/serverless', () => ({
+  neon: () => async (strings: TemplateStringsArray) => {
+    sqlCalls.push(strings.join('?'))
+    return []
+  },
+}))
+
+// Claude + Chromium are replaced by a fixed tiny PDF
+vi.mock('../../src/lib/readings/server/engine', () => ({ generateReading }))
+
+// Same rules as the real atomic claim in orders.ts, kept in memory
+vi.mock('../../src/lib/readings/server/orders', async (importOriginal) => {
+  const real = await importOriginal<typeof import('../../src/lib/readings/server/orders')>()
+  return {
+    ...real,
+    claimReadingOrder: vi.fn(async () => {
+      if (order.claimError) throw order.claimError
+      if (!['queued', 'failed'].includes(order.status) || order.attempts >= real.MAX_READING_ATTEMPTS) return null
+      order.status = 'generating'
+      order.attempts += 1
+      return { attempt: order.attempts }
+    }),
+    markReadingDelivered: markDelivered,
+    markReadingFailed: markFailed,
+  }
+})
+
+const context = {} as Context
+const SESSION = 'cs_live_a1b2c3d4e5f6g7h8'
+const BUYER = 'anna@example.com'
+const PDF = Buffer.from('%PDF-1.4 test reading')
+
+const input: ReadingInput = {
+  type: 'personal',
+  names: ['Anna'],
+  birthDates: ['1990-05-14'],
+  email: BUYER,
+  isGift: false,
+}
+
+// Just the fields the reading email uses
+const readingContext = {
+  input,
+  people: [{
+    name: 'Anna',
+    birthDateLabel: '14 May 1990',
+    sign: { name: 'Metal Horse', chineseName: '金马', archetype: 'The Free Spirit', slug: 'metal-horse' },
+  }],
+  year: { year: 2027, signName: 'Fire Goat' },
+}
+
+const paidSession = {
+  id: SESSION,
+  payment_status: 'paid',
+  payment_intent: 'pi_test_1',
+  amount_total: 990,
+  currency: 'usd',
+  customer_details: { email: BUYER },
+  metadata: toStripeMetadata(input, 'metal-horse'),
+}
+
+/** Everything sent to Resend, plus the background runs the webhook started */
+let resendEmails: Array<Record<string, unknown>>
+let backgroundRuns: Array<Promise<unknown>>
+/** How many of the next Resend calls answer 500 */
+let resendFailures: number
+
+beforeEach(() => {
+  vi.stubEnv('STRIPE_SECRET_KEY', 'sk_test_dummy')
+  vi.stubEnv('STRIPE_WEBHOOK_SECRET', 'whsec_test_dummy')
+  vi.stubEnv('DATABASE_URL', 'postgres://test-only-secret')
+  vi.stubEnv('RESEND_API_KEY', 're_test_dummy')
+  vi.stubEnv('SUPPORT_EMAIL', '')
+  vi.stubEnv('GA4_API_SECRET', '')
+
+  order.status = 'queued'
+  order.attempts = 0
+  order.claimError = null
+  sqlCalls.length = 0
+  resendEmails = []
+  backgroundRuns = []
+  resendFailures = 0
+
+  retrieveSession.mockReset().mockResolvedValue(paidSession)
+  constructEvent.mockReset().mockReturnValue({ type: 'checkout.session.completed', data: { object: paidSession } })
+  generateReading.mockReset().mockResolvedValue({ context: readingContext, pdf: PDF })
+  markDelivered.mockReset().mockImplementation(async () => { order.status = 'delivered' })
+  markFailed.mockReset().mockImplementation(async () => { order.status = 'failed' })
+
+  // Network: the webhook's call to the background function runs it in-process
+  // (Netlify answers 202 straight away); Resend calls are recorded.
+  vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
+    if (url.endsWith('/.netlify/functions/generate-reading-background')) {
+      const req = new Request(url, { method: 'POST', headers: init?.headers, body: init?.body as string })
+      backgroundRuns.push(generateReadingBackground(req, context))
+      return new Response(null, { status: 202 })
+    }
+    if (url === 'https://api.resend.com/emails') {
+      resendEmails.push(JSON.parse(String(init?.body)))
+      if (resendFailures > 0) {
+        resendFailures -= 1
+        return new Response('{"message":"down"}', { status: 500 })
+      }
+      return new Response('{"id":"email_1"}', { status: 200 })
+    }
+    throw new Error(`unexpected fetch ${url}`)
+  }))
+})
+
+afterEach(() => {
+  vi.useRealTimers()
+  vi.unstubAllEnvs()
+  vi.unstubAllGlobals()
+})
+
+function webhookRequest() {
+  return new Request('https://wuxingzodiac.me/api/stripe-webhook', {
+    method: 'POST',
+    headers: { 'stripe-signature': 't=1,v1=test' },
+    body: JSON.stringify({ id: 'evt_test' }),
+  })
+}
+
+function backgroundRequest(sessionId = SESSION) {
+  return new Request('https://wuxingzodiac.me/.netlify/functions/generate-reading-background', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ sessionId }),
+  })
+}
+
+/** Run a call that sleeps between retries to completion under fake timers */
+async function runWithTimers<T>(promise: Promise<T>): Promise<T> {
+  await vi.runAllTimersAsync()
+  return promise
+}
+
+const readingEmails = () => resendEmails.filter((email) => (email.to as string[])[0] === BUYER)
+const ownerAlerts = () => resendEmails.filter((email) => (email.to as string[])[0] !== BUYER)
+
+describe('paid reading: checkout → webhook → generator → email', () => {
+  it('emails the PDF to the buyer once and marks the order delivered', async () => {
+    const res = await stripeWebhook(webhookRequest(), context)
+    expect(res.status).toBe(200)
+    expect(sqlCalls.some((sql) => sql.includes('INSERT INTO report_orders'))).toBe(true)
+    expect(backgroundRuns).toHaveLength(1)
+    await Promise.all(backgroundRuns)
+
+    expect(readingEmails()).toHaveLength(1)
+    const email = readingEmails()[0]!
+    expect(email.from).toBe('Wu Xing Zodiac <readings@wuxingzodiac.me>')
+    expect(email.subject).toContain('Anna, your Personal Reading is here')
+    const attachments = email.attachments as Array<{ filename: string; content: string }>
+    expect(attachments).toHaveLength(1)
+    expect(attachments[0]!.filename).toBe('wuxing-reading-anna-metal-horse.pdf')
+    expect(Buffer.from(attachments[0]!.content, 'base64').toString()).toBe(PDF.toString())
+
+    expect(order.status).toBe('delivered')
+    expect(ownerAlerts()).toHaveLength(0)
+  })
+
+  it('ignores another app\'s checkout on the shared Stripe account (200, nothing generated)', async () => {
+    constructEvent.mockReturnValue({
+      type: 'checkout.session.completed',
+      data: { object: { ...paidSession, id: 'cs_live_foreground1234', metadata: { plan: 'starter' } } },
+    })
+    const res = await stripeWebhook(webhookRequest(), context)
+    expect(res.status).toBe(200)
+    expect(sqlCalls).toHaveLength(0)
+    expect(backgroundRuns).toHaveLength(0)
+  })
+
+  it('a Stripe retry of the same webhook does not send a second reading', async () => {
+    await stripeWebhook(webhookRequest(), context)
+    await Promise.all(backgroundRuns)
+    await stripeWebhook(webhookRequest(), context)
+    await Promise.all(backgroundRuns)
+    expect(readingEmails()).toHaveLength(1)
+  })
+})
+
+describe('generator failure paths', () => {
+  it('Stripe unreachable: stops quietly and leaves the order queued for the sweeper', async () => {
+    retrieveSession.mockRejectedValue(new Error('Stripe connection error'))
+    await expect(generateReadingBackground(backgroundRequest(), context)).resolves.toBeUndefined()
+    expect(order).toMatchObject({ status: 'queued', attempts: 0 })
+    expect(resendEmails).toHaveLength(0)
+  })
+
+  it('database unreachable at claim time: stops quietly, order untouched', async () => {
+    order.claimError = new Error('Neon: connection terminated')
+    await expect(generateReadingBackground(backgroundRequest(), context)).resolves.toBeUndefined()
+    expect(order).toMatchObject({ status: 'queued', attempts: 0 })
+    expect(generateReading).not.toHaveBeenCalled()
+  })
+
+  it('retries a failed reading and delivers it on the next attempt', async () => {
+    vi.useFakeTimers()
+    generateReading.mockRejectedValueOnce(new Error('Claude overloaded'))
+    await runWithTimers(generateReadingBackground(backgroundRequest(), context))
+    expect(generateReading).toHaveBeenCalledTimes(2)
+    expect(readingEmails()).toHaveLength(1)
+    expect(order).toMatchObject({ status: 'delivered', attempts: 2 })
+  })
+
+  it('a Resend failure is not counted as delivered, and is retried', async () => {
+    vi.useFakeTimers()
+    resendFailures = 1
+    await runWithTimers(generateReadingBackground(backgroundRequest(), context))
+    expect(markFailed).toHaveBeenCalledWith(SESSION, expect.stringContaining('Resend error 500'))
+    expect(order.status).toBe('delivered')
+    expect(readingEmails()).toHaveLength(2) // the refused one, then the one that went out
+  })
+
+  it('after the last failed attempt the owner is alerted, even with SUPPORT_EMAIL unset', async () => {
+    vi.useFakeTimers()
+    generateReading.mockRejectedValue(new Error('Claude overloaded'))
+    await runWithTimers(generateReadingBackground(backgroundRequest(), context))
+    expect(generateReading).toHaveBeenCalledTimes(3)
+    expect(ownerAlerts()).toHaveLength(1)
+    expect(ownerAlerts()[0]).toMatchObject({ to: ['marc@dizid.com'], subject: '[wuxingzodiac] Reading delivery failed' })
+  })
+
+  it('keeps retrying even when saving the failure itself fails', async () => {
+    vi.useFakeTimers()
+    generateReading.mockRejectedValueOnce(new Error('Claude overloaded'))
+    markFailed.mockImplementation(async () => {
+      order.status = 'failed' // the claim moved on; only the write errors
+      throw new Error('Neon: connection terminated')
+    })
+    await runWithTimers(generateReadingBackground(backgroundRequest(), context))
+    expect(readingEmails()).toHaveLength(1)
+    expect(order.status).toBe('delivered')
+  })
+
+  it('email sent but "delivered" not saved: never sends a second reading; saves on the retry', async () => {
+    vi.useFakeTimers()
+    markDelivered.mockRejectedValueOnce(new Error('Neon: connection terminated'))
+    await runWithTimers(generateReadingBackground(backgroundRequest(), context))
+    expect(generateReading).toHaveBeenCalledTimes(1)
+    expect(readingEmails()).toHaveLength(1)
+    expect(markDelivered).toHaveBeenCalledTimes(2)
+    expect(order.status).toBe('delivered')
+    expect(ownerAlerts()).toHaveLength(0)
+  })
+
+  it('email sent and "delivered" never saves: one reading only, owner told how to close it', async () => {
+    vi.useFakeTimers()
+    markDelivered.mockRejectedValue(new Error('Neon: connection terminated'))
+    await runWithTimers(generateReadingBackground(backgroundRequest(), context))
+    expect(generateReading).toHaveBeenCalledTimes(1)
+    expect(readingEmails()).toHaveLength(1)
+    expect(ownerAlerts()).toHaveLength(1)
+    expect(ownerAlerts()[0]!.subject).toBe('[wuxingzodiac] Reading sent, but not marked delivered')
+    expect(String(ownerAlerts()[0]!.text)).toContain(`reading_status = 'delivered'`)
+  })
+
+  it('an unpaid or non-reading session never generates anything', async () => {
+    retrieveSession.mockResolvedValue({ ...paidSession, payment_status: 'unpaid' })
+    await generateReadingBackground(backgroundRequest(), context)
+    expect(generateReading).not.toHaveBeenCalled()
+    expect(order.attempts).toBe(0)
+  })
+})

@@ -13,6 +13,8 @@ import {
 
 // Pause between attempts (transient API/network trouble usually clears quickly)
 const RETRY_DELAY_MS = 30_000
+// Pause before retrying the 'delivered' status write after the email went out
+const SAVE_RETRY_DELAY_MS = 5_000
 
 function sleep(ms: number) {
   return new Promise((resolve) => setTimeout(resolve, ms))
@@ -32,8 +34,10 @@ function sleep(ms: number) {
  *
  * Retries happen inside this invocation (Netlify does not reliably retry
  * background functions): up to MAX_READING_ATTEMPTS, 30s apart, each one a
- * fresh atomic claim. After the last failure the owner (SUPPORT_EMAIL) gets
- * an alert. Manual retry after fixing a problem:
+ * fresh atomic claim. After the last failure the owner gets an alert.
+ * A run that stops early (Stripe/Neon error, or Netlify killing it) leaves the
+ * order queued/generating/failed; reading-sweeper.ts calls this function again.
+ * Manual retry after fixing a problem:
  *   UPDATE report_orders SET reading_attempts = 0, reading_status = 'failed' WHERE stripe_session_id = 'cs_live_...';
  *   curl -X POST https://wuxingzodiac.me/.netlify/functions/generate-reading-background \
  *        -H 'Content-Type: application/json' -d '{"sessionId":"cs_live_..."}'
@@ -48,9 +52,16 @@ export default async (req: Request, _context: Context) => {
     return
   }
 
-  // Stripe is the source of truth for payment and the reading inputs
-  const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!)
-  const session = await stripe.checkout.sessions.retrieve(sessionId)
+  // Stripe is the source of truth for payment and the reading inputs.
+  // If Stripe can't be reached the order stays 'queued' and reading-sweeper retries it.
+  let session: Stripe.Checkout.Session
+  try {
+    const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!)
+    session = await stripe.checkout.sessions.retrieve(sessionId)
+  } catch (error) {
+    console.error(`generate-reading: could not load session ${sessionId} from Stripe:`, errorMessage(error))
+    return
+  }
   if (session.payment_status !== 'paid' || session.metadata?.product !== READING_PRODUCT) {
     console.error(`generate-reading: session ${sessionId} is not a paid reading`)
     return
@@ -69,18 +80,39 @@ export default async (req: Request, _context: Context) => {
   // Each loop iteration is one attempt: an atomic claim skips delivered,
   // running and exhausted orders, so concurrent invocations can't double up.
   for (;;) {
-    const claim = await claimReadingOrder(sessionId)
+    let claim: Awaited<ReturnType<typeof claimReadingOrder>>
+    try {
+      claim = await claimReadingOrder(sessionId)
+    } catch (error) {
+      // Database trouble: the order keeps its state and reading-sweeper retries it
+      console.error(`generate-reading: could not claim ${sessionId}:`, errorMessage(error))
+      return
+    }
     if (!claim) return
 
+    let emailed = false
     try {
       const reading = await generateReading(input)
       await sendReadingEmail(to, reading.context, reading.pdf)
+      emailed = true
       await markReadingDelivered(sessionId)
       return
     } catch (error) {
-      const message = error instanceof Error ? error.message : 'Unknown error'
+      const message = errorMessage(error)
+
+      if (emailed) {
+        // The buyer already has their reading; only saving 'delivered' failed.
+        // Never generate or send a second one from this run.
+        await saveDeliveredOrAlert(sessionId, to, message)
+        return
+      }
+
       console.error(`generate-reading: attempt ${claim.attempt} failed for ${sessionId}:`, message)
-      await markReadingFailed(sessionId, message)
+      try {
+        await markReadingFailed(sessionId, message)
+      } catch (saveError) {
+        console.error(`generate-reading: could not save the failure for ${sessionId}:`, errorMessage(saveError))
+      }
 
       if (claim.attempt < MAX_READING_ATTEMPTS) {
         await sleep(RETRY_DELAY_MS)
@@ -102,5 +134,33 @@ export default async (req: Request, _context: Context) => {
       )
       return
     }
+  }
+}
+
+function errorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : 'Unknown error'
+}
+
+/**
+ * The reading email went out but the 'delivered' status didn't save. Try once
+ * more; if that fails too, tell the owner so the order can be closed by hand
+ * (otherwise reading-sweeper would see a stuck order and send a second reading).
+ */
+async function saveDeliveredOrAlert(sessionId: string, to: string, firstError: string) {
+  console.error(`generate-reading: reading sent to buyer but status not saved for ${sessionId}:`, firstError)
+  await sleep(SAVE_RETRY_DELAY_MS)
+  try {
+    await markReadingDelivered(sessionId)
+  } catch (error) {
+    await sendOwnerAlert(
+      'Reading sent, but not marked delivered',
+      [
+        `The reading email for ${sessionId} was sent to ${to}, but the order could not be marked delivered.`,
+        `Error: ${errorMessage(error)}`,
+        '',
+        'Mark it delivered so it is not generated and sent a second time:',
+        `UPDATE report_orders SET reading_status = 'delivered', delivered_at = NOW(), reading_updated_at = NOW() WHERE stripe_session_id = '${sessionId}';`,
+      ].join('\n'),
+    )
   }
 }
