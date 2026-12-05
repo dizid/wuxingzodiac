@@ -1,0 +1,97 @@
+# Alias host -> canonical host (T-0699)
+#
+# wuxingzodiac.me is the canonical domain. The Netlify site also answers on the
+# alias wuxing.dizid.com, which served every page a second time (duplicate content).
+# Every PAGE path on the alias 301s to the same path on https://wuxingzodiac.me.
+#
+# Deliberately NOT a host-wide "/*" rule: /api/* (functions, incl. a planned second
+# Stripe webhook endpoint on the alias) and /.netlify/* (the background reading
+# function the webhook calls on its own origin) must keep working on the alias.
+# A 301 there would break webhooks (Stripe does not follow redirects; fetch turns
+# a redirected POST into a GET). Static assets (/assets, /og, icons) need no redirect.
+#
+# This file is read before netlify.toml, so these host rules win over the generic
+# /shop and SPA-fallback rules there. "!" = force: prerendered pages exist as files.
+# http and www variants: the brief asks for them; they only take effect if Netlify
+# stops forcing HTTPS / the www alias is ever added to the site.
+# A new top-level page route needs a line here (src/router/__tests__/alias-redirects.test.ts).
+
+https://wuxing.dizid.com/                  https://wuxingzodiac.me/                   301!
+https://wuxing.dizid.com/zodiac            https://wuxingzodiac.me/zodiac             301!
+https://wuxing.dizid.com/zodiac/*          https://wuxingzodiac.me/zodiac/:splat      301!
+https://wuxing.dizid.com/compatibility     https://wuxingzodiac.me/compatibility      301!
+https://wuxing.dizid.com/compatibility/*   https://wuxingzodiac.me/compatibility/:splat 301!
+https://wuxing.dizid.com/calculator        https://wuxingzodiac.me/calculator         301!
+https://wuxing.dizid.com/reading           https://wuxingzodiac.me/reading            301!
+https://wuxing.dizid.com/blog              https://wuxingzodiac.me/blog               301!
+https://wuxing.dizid.com/blog/*            https://wuxingzodiac.me/blog/:splat        301!
+https://wuxing.dizid.com/result/*          https://wuxingzodiac.me/result/:splat      301!
+https://wuxing.dizid.com/report/*          https://wuxingzodiac.me/report/:splat      301!
+https://wuxing.dizid.com/about             https://wuxingzodiac.me/about              301!
+https://wuxing.dizid.com/privacy           https://wuxingzodiac.me/privacy            301!
+https://wuxing.dizid.com/terms             https://wuxingzodiac.me/terms              301!
+https://wuxing.dizid.com/shop              https://wuxingzodiac.me/reading            301!
+https://wuxing.dizid.com/shop/*            https://wuxingzodiac.me/reading            301!
+https://wuxing.dizid.com/sitemap.xml       https://wuxingzodiac.me/sitemap.xml        301!
+https://wuxing.dizid.com/robots.txt        https://wuxingzodiac.me/robots.txt         301!
+https://wuxing.dizid.com/llms.txt          https://wuxingzodiac.me/llms.txt           301!
+
+http://wuxing.dizid.com/                   https://wuxingzodiac.me/                   301!
+http://wuxing.dizid.com/zodiac             https://wuxingzodiac.me/zodiac             301!
+http://wuxing.dizid.com/zodiac/*           https://wuxingzodiac.me/zodiac/:splat      301!
+http://wuxing.dizid.com/compatibility      https://wuxingzodiac.me/compatibility      301!
+http://wuxing.dizid.com/compatibility/*    https://wuxingzodiac.me/compatibility/:splat 301!
+http://wuxing.dizid.com/calculator         https://wuxingzodiac.me/calculator         301!
+http://wuxing.dizid.com/reading            https://wuxingzodiac.me/reading            301!
+http://wuxing.dizid.com/blog               https://wuxingzodiac.me/blog               301!
+http://wuxing.dizid.com/blog/*             https://wuxingzodiac.me/blog/:splat        301!
+http://wuxing.dizid.com/result/*           https://wuxingzodiac.me/result/:splat      301!
+http://wuxing.dizid.com/report/*           https://wuxingzodiac.me/report/:splat      301!
+http://wuxing.dizid.com/about              https://wuxingzodiac.me/about              301!
+http://wuxing.dizid.com/privacy            https://wuxingzodiac.me/privacy            301!
+http://wuxing.dizid.com/terms              https://wuxingzodiac.me/terms              301!
+http://wuxing.dizid.com/shop               https://wuxingzodiac.me/reading            301!
+http://wuxing.dizid.com/shop/*             https://wuxingzodiac.me/reading            301!
+http://wuxing.dizid.com/sitemap.xml        https://wuxingzodiac.me/sitemap.xml        301!
+http://wuxing.dizid.com/robots.txt         https://wuxingzodiac.me/robots.txt         301!
+http://wuxing.dizid.com/llms.txt           https://wuxingzodiac.me/llms.txt           301!
+
+https://www.wuxing.dizid.com/              https://wuxingzodiac.me/                   301!
+https://www.wuxing.dizid.com/zodiac        https://wuxingzodiac.me/zodiac             301!
+https://www.wuxing.dizid.com/zodiac/*      https://wuxingzodiac.me/zodiac/:splat      301!
+https://www.wuxing.dizid.com/compatibility   https://wuxingzodiac.me/compatibility    301!
+https://www.wuxing.dizid.com/compatibility/* https://wuxingzodiac.me/compatibility/:splat 301!
+https://www.wuxing.dizid.com/calculator    https://wuxingzodiac.me/calculator         301!
+https://www.wuxing.dizid.com/reading       https://wuxingzodiac.me/reading            301!
+https://www.wuxing.dizid.com/blog          https://wuxingzodiac.me/blog               301!
+https://www.wuxing.dizid.com/blog/*        https://wuxingzodiac.me/blog/:splat        301!
+https://www.wuxing.dizid.com/result/*      https://wuxingzodiac.me/result/:splat      301!
+https://www.wuxing.dizid.com/report/*      https://wuxingzodiac.me/report/:splat      301!
+https://www.wuxing.dizid.com/about         https://wuxingzodiac.me/about              301!
+https://www.wuxing.dizid.com/privacy       https://wuxingzodiac.me/privacy            301!
+https://www.wuxing.dizid.com/terms         https://wuxingzodiac.me/terms              301!
+https://www.wuxing.dizid.com/shop          https://wuxingzodiac.me/reading            301!
+https://www.wuxing.dizid.com/shop/*        https://wuxingzodiac.me/reading            301!
+https://www.wuxing.dizid.com/sitemap.xml   https://wuxingzodiac.me/sitemap.xml        301!
+https://www.wuxing.dizid.com/robots.txt    https://wuxingzodiac.me/robots.txt         301!
+https://www.wuxing.dizid.com/llms.txt      https://wuxingzodiac.me/llms.txt           301!
+
+http://www.wuxing.dizid.com/               https://wuxingzodiac.me/                   301!
+http://www.wuxing.dizid.com/zodiac         https://wuxingzodiac.me/zodiac             301!
+http://www.wuxing.dizid.com/zodiac/*       https://wuxingzodiac.me/zodiac/:splat      301!
+http://www.wuxing.dizid.com/compatibility    https://wuxingzodiac.me/compatibility    301!
+http://www.wuxing.dizid.com/compatibility/*  https://wuxingzodiac.me/compatibility/:splat 301!
+http://www.wuxing.dizid.com/calculator     https://wuxingzodiac.me/calculator         301!
+http://www.wuxing.dizid.com/reading        https://wuxingzodiac.me/reading            301!
+http://www.wuxing.dizid.com/blog           https://wuxingzodiac.me/blog               301!
+http://www.wuxing.dizid.com/blog/*         https://wuxingzodiac.me/blog/:splat        301!
+http://www.wuxing.dizid.com/result/*       https://wuxingzodiac.me/result/:splat      301!
+http://www.wuxing.dizid.com/report/*       https://wuxingzodiac.me/report/:splat      301!
+http://www.wuxing.dizid.com/about          https://wuxingzodiac.me/about              301!
+http://www.wuxing.dizid.com/privacy        https://wuxingzodiac.me/privacy            301!
+http://www.wuxing.dizid.com/terms          https://wuxingzodiac.me/terms              301!
+http://www.wuxing.dizid.com/shop           https://wuxingzodiac.me/reading            301!
+http://www.wuxing.dizid.com/shop/*         https://wuxingzodiac.me/reading            301!
+http://www.wuxing.dizid.com/sitemap.xml    https://wuxingzodiac.me/sitemap.xml        301!
+http://www.wuxing.dizid.com/robots.txt     https://wuxingzodiac.me/robots.txt         301!
+http://www.wuxing.dizid.com/llms.txt       https://wuxingzodiac.me/llms.txt           301!
