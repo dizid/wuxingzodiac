@@ -14,12 +14,28 @@ function jsonResponse(body: Record<string, unknown>, status: number) {
   })
 }
 
-function stripeWebhookSecrets(): string[] {
-  return [...new Set(
-    [process.env.STRIPE_WEBHOOK_SECRET, process.env.STRIPE_WEBHOOK_SECRET_DIZID]
-      .map((s) => s?.trim())
-      .filter((s): s is string => Boolean(s))
-  )]
+// Signing secrets, tried in this order. One Stripe endpoint per URL, each with
+// its own secret: STRIPE_WEBHOOK_SECRET (wuxingzodiac.me), the optional
+// STRIPE_WEBHOOK_SECRET_NEW (second endpoint, e.g. the wuxing.dizid.com alias),
+// and STRIPE_WEBHOOK_SECRET_DIZID (earlier name for that second secret, still accepted).
+const WEBHOOK_SECRET_NAMES = [
+  'STRIPE_WEBHOOK_SECRET',
+  'STRIPE_WEBHOOK_SECRET_NEW',
+  'STRIPE_WEBHOOK_SECRET_DIZID',
+] as const
+
+/** The configured signing secrets with their env var names (first one wins on duplicates) */
+function stripeWebhookSecrets(): Array<{ name: string; secret: string }> {
+  const seen = new Set<string>()
+  const secrets: Array<{ name: string; secret: string }> = []
+  for (const name of WEBHOOK_SECRET_NAMES) {
+    const secret = process.env[name]?.trim()
+    if (secret && !seen.has(secret)) {
+      seen.add(secret)
+      secrets.push({ name, secret })
+    }
+  }
+  return secrets
 }
 
 function constructStripeEvent(stripe: Stripe, body: string, signature: string): Stripe.Event {
@@ -28,9 +44,12 @@ function constructStripeEvent(stripe: Stripe, body: string, signature: string): 
     throw new Error('STRIPE_WEBHOOK_SECRET is not set')
   }
   let lastError: unknown
-  for (const secret of secrets) {
+  for (const { name, secret } of secrets) {
     try {
-      return stripe.webhooks.constructEvent(body, signature, secret)
+      const event = stripe.webhooks.constructEvent(body, signature, secret)
+      // Only the env var's name, never the secret or the signature
+      console.log(`Stripe webhook signature matched ${name}`)
+      return event
     } catch (e) {
       lastError = e
     }
