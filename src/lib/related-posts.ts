@@ -69,7 +69,7 @@ export const RELATED_POST_SLUGS: Record<string, string[]> = {
   'chinese-zodiac-great-race-why-rat-is-first': [
     'vietnamese-japanese-korean-zodiac-differences',
     'chinese-zodiac-vs-western-zodiac-differences',
-    'sixty-year-chinese-zodiac-cycle',
+    'yin-yang-chinese-zodiac-animals',
   ],
   'chinese-zodiac-january-february-birthday': [
     'chinese-new-year-2027-date-animal-traditions',
@@ -89,7 +89,7 @@ export const RELATED_POST_SLUGS: Record<string, string[]> = {
   'five-elements-explained': [
     'chinese-element-by-birth-year-last-digit',
     'zodiac-compatibility-by-element',
-    'bazi-four-pillars-explained',
+    'yin-yang-chinese-zodiac-animals',
   ],
   'sixty-year-chinese-zodiac-cycle': [
     'chinese-element-by-birth-year-last-digit',
@@ -100,6 +100,11 @@ export const RELATED_POST_SLUGS: Record<string, string[]> = {
     'chinese-zodiac-great-race-why-rat-is-first',
     'chinese-zodiac-vs-western-zodiac-differences',
     'chinese-new-year-2027-date-animal-traditions',
+  ],
+  'yin-yang-chinese-zodiac-animals': [
+    'five-elements-explained',
+    'chinese-zodiac-great-race-why-rat-is-first',
+    'sixty-year-chinese-zodiac-cycle',
   ],
   'zodiac-compatibility-by-element': [
     'five-elements-explained',
