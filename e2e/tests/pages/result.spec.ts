@@ -68,13 +68,13 @@ test.describe('ResultPage (/result/fire-horse)', () => {
     // Grant clipboard permissions so navigator.clipboard.writeText works in tests
     await page.context().grantPermissions(['clipboard-write'])
 
-    const shareBtn = page.locator('button', { hasText: /share your result/i })
+    const shareBtn = page.locator('button', { hasText: /^copy link$/i })
     await expect(shareBtn).toBeVisible()
 
     await shareBtn.click()
 
-    // After click the label switches to "Link Copied!"
-    await expect(page.locator('button', { hasText: /link copied/i })).toBeVisible()
+    // After click the label switches to "Copied"
+    await expect(page.locator('button', { hasText: /^copied$/i })).toBeVisible()
   })
 
   // ── 8. Element theme is applied (data-element="fire") ────────────────────

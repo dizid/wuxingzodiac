@@ -14,8 +14,8 @@ test.describe('Sharing flow', () => {
   test('1. Result page share copies URL to clipboard', async ({ page }) => {
     await goto(page, '/result/fire-horse')
 
-    // Share button is visible
-    const shareBtn = page.locator('button').filter({ hasText: /Share Your Result/i })
+    // Copy-link button of the share bar is visible
+    const shareBtn = page.locator('button').filter({ hasText: /^Copy link$/i })
     await expect(shareBtn).toBeVisible()
 
     await shareBtn.click()
@@ -29,14 +29,14 @@ test.describe('Sharing flow', () => {
   test('2. "Copied" state resets after timeout', async ({ page }) => {
     await goto(page, '/result/fire-horse')
 
-    const shareBtn = page.locator('button').filter({ hasText: /Share Your Result/i })
+    const shareBtn = page.locator('button').filter({ hasText: /^Copy link$/i })
     await shareBtn.click()
 
-    // "Link Copied!" should appear immediately
-    await expect(page.locator('button').filter({ hasText: /Link Copied!/i })).toBeVisible()
+    // "Copied" should appear immediately
+    await expect(page.locator('button').filter({ hasText: /^Copied$/i })).toBeVisible()
 
-    // After ~2 seconds, the button text should revert to "Share Your Result"
-    await expect(page.locator('button').filter({ hasText: /Share Your Result/i })).toBeVisible({
+    // After ~2 seconds, the button text should revert to "Copy link"
+    await expect(page.locator('button').filter({ hasText: /^Copy link$/i })).toBeVisible({
       timeout: 4_000,
     })
   })
@@ -87,8 +87,8 @@ test.describe('Sharing flow', () => {
     await expect(fullProfileLink).toBeVisible()
     await expect(fullProfileLink).toHaveAttribute('href', '/zodiac/fire-horse')
 
-    // Share button is available for the standalone page visitor to re-share
-    const shareBtn = page.locator('button').filter({ hasText: /Share Your Result/i })
+    // Share bar is available for the standalone page visitor to re-share
+    const shareBtn = page.getByRole('group', { name: /Share Your Result/i })
     await expect(shareBtn).toBeVisible()
   })
 })
