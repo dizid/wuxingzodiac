@@ -107,11 +107,11 @@ test.describe('Calculator → Result → Profile flow', () => {
     await waitForApp(page)
 
     // Click the share/copy button
-    const shareButton = page.locator('button').filter({ hasText: /Share Your Result|Copy/i }).first()
+    const shareButton = page.locator('button').filter({ hasText: /^Copy link$/i }).first()
     await shareButton.click()
 
-    // "Link Copied!" feedback appears
-    await expect(page.locator('button', { hasText: /Link Copied!/i })).toBeVisible()
+    // "Copied" feedback appears
+    await expect(page.locator('button', { hasText: /^Copied$/i })).toBeVisible()
   })
 
   test('5. Lunar boundary: Enter 1990/Jan/26 → Result is Earth Snake (not Metal Horse)', async ({ page }) => {

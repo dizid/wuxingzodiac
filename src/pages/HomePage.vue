@@ -2,6 +2,7 @@
 import { RouterLink } from 'vue-router'
 import { zodiacElements, zodiacAnimals } from '@/lib/zodiac-data'
 import NewsletterForm from '@/components/ui/NewsletterForm.vue'
+import ShareBar from '@/components/ui/ShareBar.vue'
 import ReadingCTA from '@/components/readings/ReadingCTA.vue'
 import { READING_PATH, READING_PRICE } from '@/lib/reading-offer'
 import { useHomeSeo, HOME_FAQ_ENTRIES } from '@/composables/useSignSeo'
@@ -212,6 +213,18 @@ const howItWorks = [
           <p class="text-ash-400 text-sm">{{ faq.answer }}</p>
         </div>
       </div>
+    </section>
+
+    <!-- Share bar (share-bar--001); neutral text from the DeepSeek
+         viral-hooks list (T-0839). -->
+    <section class="px-4 pb-20 max-w-3xl mx-auto">
+      <ShareBar
+        class="text-ash-300"
+        url="https://wuxingzodiac.me/"
+        title="Wu Xing Zodiac"
+        text="No fate stuff, just a fun self-reflection read."
+        heading="Share Wu Xing Zodiac"
+      />
     </section>
   </div>
 </template>

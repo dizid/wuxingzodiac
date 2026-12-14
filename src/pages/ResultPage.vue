@@ -7,13 +7,13 @@ import { withArticle } from '@/lib/grammar'
 import { useElementTheme } from '@/composables/useElementTheme'
 import type { SignContentV2, ZodiacElement } from '@/types'
 import ReadingCTA from '@/components/readings/ReadingCTA.vue'
+import ShareBar from '@/components/ui/ShareBar.vue'
 
 const route = useRoute()
 const sign = route.params.sign as string
 
 const profile = getProfileBySlug(sign)!
 const content = ref<SignContentV2 | null>(null)
-const copied = ref(false)
 
 // Apply element theme
 const elementRef = computed<ZodiacElement | null>(() => profile?.element ?? null)
@@ -47,25 +47,6 @@ useHead({
     { rel: 'canonical', href: `${siteUrl}/result/${sign}` },
   ],
 })
-
-async function shareResult() {
-  const url = `${siteUrl}/result/${sign}`
-  try {
-    await navigator.clipboard.writeText(url)
-    copied.value = true
-    setTimeout(() => { copied.value = false }, 2000)
-  } catch {
-    // Fallback: select text from a temporary input
-    const input = document.createElement('input')
-    input.value = url
-    document.body.appendChild(input)
-    input.select()
-    document.execCommand('copy')
-    document.body.removeChild(input)
-    copied.value = true
-    setTimeout(() => { copied.value = false }, 2000)
-  }
-}
 
 onMounted(async () => {
   try {
@@ -144,18 +125,16 @@ onMounted(async () => {
         </RouterLink>
       </section>
 
-      <!-- Share -->
-      <section class="text-center">
-        <button
-          class="inline-flex items-center gap-2 px-6 py-3 rounded-xl border border-ash-600 text-ash-300 hover:border-ash-400 hover:text-ash-100 transition-all"
-          @click="shareResult"
-        >
-          <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M7.217 10.907a2.25 2.25 0 1 0 0 2.186m0-2.186c.18.324.283.696.283 1.093s-.103.77-.283 1.093m0-2.186 9.566-5.314m-9.566 7.5 9.566 5.314m0 0a2.25 2.25 0 1 0 3.935 2.186 2.25 2.25 0 0 0-3.935-2.186Zm0-12.814a2.25 2.25 0 1 0 3.935-2.186 2.25 2.25 0 0 0-3.935 2.186Z" />
-          </svg>
-          <span v-if="copied">Link Copied!</span>
-          <span v-else>Share Your Result</span>
-        </button>
+      <!-- Share your result (share-bar--001): result text from the DeepSeek
+           viral-hooks list (T-0839); only the sign, never the paid reading. -->
+      <section>
+        <ShareBar
+          class="text-ash-300"
+          :url="`${siteUrl}/result/${sign}`"
+          :title="`I'm ${withArticle(profile.name)} — ${profile.tagline}`"
+          :text="`I'm ${withArticle(profile.name)} in the Chinese five elements. Get your free element and animal:`"
+          heading="Share Your Result"
+        />
       </section>
 
     </div>
