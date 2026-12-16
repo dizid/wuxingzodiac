@@ -2,6 +2,7 @@ import { useHead } from '@unhead/vue'
 import { computed, toValue, type MaybeRefOrGetter, type Ref } from 'vue'
 import type { SignProfile, SignContentV2 } from '@/types'
 import { getProfileBySlug } from '@/lib/sign-content/profiles'
+import { READING_PRICE, READING_PAGE_COUNT } from '@/lib/reading-offer'
 
 const SITE_NAME = 'Wu Xing Zodiac'
 const SITE_URL = 'https://wuxingzodiac.me'
@@ -295,11 +296,28 @@ export const HOME_FAQ_ENTRIES = [
     answer:
       '2026 is the Year of the Fire Horse — a combination that occurs only once every 60 years and is traditionally considered one of the most powerful and independent signs in the Chinese zodiac.',
   },
+  // T-0864 FAQ (T-0895, Dec 2026): the personal reading and the calculator's range
+  {
+    question: `What do I get for ${READING_PRICE}?`,
+    answer:
+      `A personal ${READING_PAGE_COUNT}-page PDF reading of your Chinese five-elements sign, written for you by name and emailed to you, usually within a few minutes. It is a one-time payment: no subscription, no account and no login.`,
+  },
+  {
+    question: 'Can the reading be a gift?',
+    answer:
+      'Yes. Tick "This is a gift" on the order form and add the recipient\'s name and an optional message. The PDF comes to your email with the cover addressed to them, so you can forward or print it.',
+  },
+  {
+    question: 'Which birth years does the calculator cover?',
+    answer:
+      '1924 to 2043: two full 60-year cycles. Enter your birth date and you see your sign at once.',
+  },
 ]
 
 export function useHomeSeo() {
-  const title = `${SITE_NAME} — Chinese Zodiac Signs & Elements`
-  const description = 'Explore all 60 Chinese zodiac sign combinations across the five elements — Wood, Fire, Earth, Metal, Water. Find your sign and check compatibility.'
+  // T-0864 copy (T-0895, Dec 2026); keeps 'Chinese zodiac' in the title for search
+  const title = `${SITE_NAME}: free Chinese zodiac calculator + ${READING_PRICE} reading`
+  const description = `Find your Chinese five-elements sign free, then get a personal ${READING_PAGE_COUNT}-page PDF reading by email for ${READING_PRICE} once. No subscription.`
 
   useHead({
     title,

@@ -31,7 +31,7 @@ function makePost(slug: string, tags: string[], publishedAt = '2026-11-01T00:00:
 
 describe('hand-picked related posts', () => {
   it('cover every published post', () => {
-    expect(ALL_SLUGS.size).toBe(19) // 18 + the yin/yang post (T-0763)
+    expect(ALL_SLUGS.size).toBe(20) // 18 + the yin/yang post (T-0763) + the element career post (T-0895)
     expect(new Set(Object.keys(RELATED_POST_SLUGS))).toEqual(ALL_SLUGS)
   })
 
