@@ -4,7 +4,7 @@ import { zodiacElements, zodiacAnimals } from '@/lib/zodiac-data'
 import NewsletterForm from '@/components/ui/NewsletterForm.vue'
 import ShareBar from '@/components/ui/ShareBar.vue'
 import ReadingCTA from '@/components/readings/ReadingCTA.vue'
-import { READING_PATH, READING_PRICE } from '@/lib/reading-offer'
+import { READING_PATH, READING_PRICE, READING_PAGE_COUNT } from '@/lib/reading-offer'
 import { useHomeSeo, HOME_FAQ_ENTRIES } from '@/composables/useSignSeo'
 import { useUserSign } from '@/composables/useUserSign'
 
@@ -27,14 +27,16 @@ const howItWorks = [
     <!-- Hero Section -->
     <section class="flex flex-col items-center justify-center px-4 pt-20 pb-16 md:pt-28 md:pb-24 text-center">
       <h1 class="multi-element-text font-display text-5xl md:text-7xl lg:text-8xl font-bold mb-6">
-        Wu Xing Zodiac
+        Find your sign. Then get the full reading.
       </h1>
+      <!-- Hero copy from T-0864 (T-0895, Dec 2026): free calculator first, then the paid reading -->
       <p class="text-ash-400 text-lg md:text-xl max-w-2xl mb-10">
-        Discover the ancient wisdom of 60 zodiac sign combinations
+        Free sign calculator, then a personal {{ READING_PAGE_COUNT }}-page PDF reading written for you by name,
+        delivered by email. {{ READING_PRICE }} once, no subscription.
       </p>
       <div class="flex flex-wrap justify-center gap-4">
         <RouterLink to="/calculator" class="btn-element text-lg px-8 py-3">
-          Find Your Sign
+          Find Your Sign (Free)
         </RouterLink>
         <ReadingCTA variant="button" placement="home_hero" />
         <RouterLink to="/compatibility" class="text-lg px-8 py-3 border border-ash-500 text-ash-200 hover:border-ash-300 hover:text-ash-100 rounded-lg transition-all">

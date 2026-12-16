@@ -24,6 +24,7 @@ import { GREAT_RACE_POST } from './posts/chinese-zodiac-great-race-why-rat-is-fi
 import { REGIONAL_ZODIACS_POST } from './posts/vietnamese-japanese-korean-zodiac-differences'
 import { BAZI_POST } from './posts/bazi-four-pillars-explained'
 import { YIN_YANG_POST } from './posts/yin-yang-chinese-zodiac-animals'
+import { ELEMENT_CAREER_POST } from './posts/chinese-element-work-style-career'
 
 export const CODE_BLOG_POSTS: BlogPost[] = [
   {
@@ -101,6 +102,7 @@ export const CODE_BLOG_POSTS: BlogPost[] = [
   REGIONAL_ZODIACS_POST,
   BAZI_POST,
   YIN_YANG_POST,
+  ELEMENT_CAREER_POST,
 ]
 
 /**

@@ -45,7 +45,7 @@ const highlights = computed(() => [
     class="text-lg px-8 py-3 border border-ash-500 text-ash-200 hover:border-ash-300 hover:text-ash-100 rounded-lg transition-all"
     @click="onClick"
   >
-    Your Personal Reading
+    Get Your Reading &mdash; {{ READING_PRICE }}
   </RouterLink>
 
   <!-- Compact one-line banner -->

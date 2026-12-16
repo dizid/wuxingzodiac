@@ -17,10 +17,10 @@ test.describe('HomePage', () => {
   })
 
   // ── 1. Hero branding ──────────────────────────────────────────────────────
-  test('hero section renders with site branding', async ({ page }) => {
+  test('hero section renders with the headline (T-0895)', async ({ page }) => {
     const h1 = page.locator('h1').first()
     await expect(h1).toBeVisible()
-    await expect(h1).toContainText('Wu Xing Zodiac')
+    await expect(h1).toContainText('Find your sign. Then get the full reading.')
   })
 
   // ── 2. CTA buttons ───────────────────────────────────────────────────────

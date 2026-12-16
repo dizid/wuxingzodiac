@@ -48,7 +48,12 @@ export const RELATED_POST_SLUGS: Record<string, string[]> = {
   ],
   'chinese-element-by-birth-year-last-digit': [
     'five-elements-explained',
-    'sixty-year-chinese-zodiac-cycle',
+    'chinese-element-work-style-career',
+    'bazi-four-pillars-explained',
+  ],
+  'chinese-element-work-style-career': [
+    'five-elements-explained',
+    'chinese-element-by-birth-year-last-digit',
     'bazi-four-pillars-explained',
   ],
   'chinese-new-year-2027-date-animal-traditions': [
@@ -88,7 +93,7 @@ export const RELATED_POST_SLUGS: Record<string, string[]> = {
   ],
   'five-elements-explained': [
     'chinese-element-by-birth-year-last-digit',
-    'zodiac-compatibility-by-element',
+    'chinese-element-work-style-career',
     'yin-yang-chinese-zodiac-animals',
   ],
   'sixty-year-chinese-zodiac-cycle': [
