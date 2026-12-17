@@ -60,6 +60,12 @@ describe('code blog posts', () => {
       for (const href of hrefs) {
         if (href.startsWith('/')) {
           expect(href).toMatch(KNOWN_ROUTE)
+          // A /blog/<slug> link must name a real post (code or DB snapshot); a wrong slug
+          // shows readers "Post Not Found" (the BaZi post linked /blog/lunar-new-year-dates).
+          const blogSlug = href.match(/^\/blog\/([a-z0-9-]+)$/)?.[1]
+          if (blogSlug) {
+            expect(getCodeBlogPost(blogSlug) ?? getSnapshotPost(blogSlug), `${post.slug} links ${href}`).not.toBeNull()
+          }
         } else {
           const url = new URL(href)
           expect(url.protocol).toBe('https:')
