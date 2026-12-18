@@ -24,7 +24,7 @@ const EDITORIAL_AUTHOR = {
  *
  * No FAQPage here (T-0933, Dec 2026): sign pages show no FAQ section, and
  * Google's rule is that FAQ structured data must match questions visible on
- * the page. Only Home and /reading carry FAQPage, next to their visible FAQs.
+ * the page. Only Home carries FAQPage, next to its visible FAQ.
  */
 function buildSignGraph(
   profile: SignProfile,
