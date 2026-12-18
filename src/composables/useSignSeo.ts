@@ -1,7 +1,6 @@
 import { useHead } from '@unhead/vue'
 import { computed, toValue, type MaybeRefOrGetter, type Ref } from 'vue'
 import type { SignProfile, SignContentV2 } from '@/types'
-import { getProfileBySlug } from '@/lib/sign-content/profiles'
 import { READING_PRICE, READING_PAGE_COUNT } from '@/lib/reading-offer'
 
 const SITE_NAME = 'Wu Xing Zodiac'
@@ -20,70 +19,12 @@ const EDITORIAL_AUTHOR = {
     'WuXing Zodiac: Chinese zodiac and five-elements (Wu Xing) guides for self-reflection.',
 }
 
-/** Capitalize first letter. */
-function cap(s: string): string {
-  return s.charAt(0).toUpperCase() + s.slice(1)
-}
-
-/** Human-readable element label, e.g. "Fire" */
-function elementLabel(element: string): string {
-  return cap(element)
-}
-
-/**
- * Build the three FAQ questions for a sign page.
- * Uses content data when available for richer answers.
- */
-function buildFaqEntities(
-  profile: SignProfile,
-  description: string,
-  content?: SignContentV2 | null,
-): object[] {
-  const elLabel = elementLabel(profile.element)
-
-  // Best-match answer: prefer content data, fall back to generic phrasing
-  // bestMatch is a slug ('water-dragon'): use the sign's own name ('Water Dragon')
-  const bestMatchName = content?.atAGlance?.bestMatch
-    ? getProfileBySlug(content.atAGlance.bestMatch)?.name
-      ?? content.atAGlance.bestMatch.split('-').map(cap).join(' ')
-    : `signs with complementary elements`
-
-  const compatibilityAnswer = content?.atAGlance?.bestMatch
-    ? `${profile.name} is most compatible with ${bestMatchName} and other signs that provide balance and harmony through elemental affinity. The ${elLabel} element shapes how ${profile.name} connects romantically and in friendship.`
-    : `${profile.name} is most compatible with signs that provide elemental balance and harmonious animal relationships. Consult the full compatibility chart for detailed pairings.`
-
-  const elementAnswer = `${profile.name} belongs to the ${elLabel} element in the Wu Xing (Five Elements) system of Chinese astrology. ${elLabel} energy shapes the core character, motivations, and life path of this sign.`
-
-  return [
-    {
-      '@type': 'Question',
-      name: `What is the ${profile.name} personality?`,
-      acceptedAnswer: {
-        '@type': 'Answer',
-        text: description,
-      },
-    },
-    {
-      '@type': 'Question',
-      name: `Who is ${profile.name} most compatible with?`,
-      acceptedAnswer: {
-        '@type': 'Answer',
-        text: compatibilityAnswer,
-      },
-    },
-    {
-      '@type': 'Question',
-      name: `What element is ${profile.name}?`,
-      acceptedAnswer: {
-        '@type': 'Answer',
-        text: elementAnswer,
-      },
-    },
-  ]
-}
-
 /**
  * Build the full JSON-LD @graph array for a sign page.
+ *
+ * No FAQPage here (T-0933, Dec 2026): sign pages show no FAQ section, and
+ * Google's rule is that FAQ structured data must match questions visible on
+ * the page. Only Home carries FAQPage, next to its visible FAQ.
  */
 function buildSignGraph(
   profile: SignProfile,
@@ -91,7 +32,6 @@ function buildSignGraph(
   description: string,
   url: string,
   image: string,
-  content?: SignContentV2 | null,
 ): object[] {
   return [
     // Primary Article schema
@@ -125,11 +65,6 @@ function buildSignGraph(
         { '@type': 'ListItem', position: 2, name: 'Zodiac Signs', item: `${SITE_URL}/zodiac` },
         { '@type': 'ListItem', position: 3, name: profile.name, item: url },
       ],
-    },
-    // FAQ schema with 3 sign-specific questions
-    {
-      '@type': 'FAQPage',
-      mainEntity: buildFaqEntities(profile, description, content),
     },
   ]
 }
@@ -171,7 +106,7 @@ export function useSignSeo(profile: SignProfile, content?: SignContentV2 | null)
         type: 'application/ld+json',
         innerHTML: JSON.stringify({
           '@context': 'https://schema.org',
-          '@graph': buildSignGraph(profile, title, description, url, image, content),
+          '@graph': buildSignGraph(profile, title, description, url, image),
         }),
       },
     ],
@@ -258,7 +193,7 @@ export function useSignSeoReactive(
           type: 'application/ld+json',
           innerHTML: JSON.stringify({
             '@context': 'https://schema.org',
-            '@graph': buildSignGraph(profile, title, description, url, image, content),
+            '@graph': buildSignGraph(profile, title, description, url, image),
           }),
         },
       ],

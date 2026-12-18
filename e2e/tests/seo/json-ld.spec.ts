@@ -70,17 +70,30 @@ test.describe('JSON-LD structured data', () => {
     expect(items.length).toBeGreaterThanOrEqual(2)
   })
 
-  // ── 5. Sign page FAQPage with questions ───────────────────────────────────
-  test('sign page has FAQPage JSON-LD schema with at least one question', async ({ page }) => {
-    await page.goto('/zodiac/fire-horse')
+  // ── 5. FAQPage only where the FAQ is visible (T-0933) ─────────────────────
+  // Google requires FAQ structured data to match questions shown on the page.
+  // Sign and pair pages have no visible FAQ, so they must not claim one.
+  test('sign and compatibility pair pages have no FAQPage JSON-LD', async ({ page }) => {
+    for (const path of ['/zodiac/fire-horse', '/compatibility/earth-dragon/fire-horse']) {
+      await page.goto(path)
+      await waitForApp(page)
+      const schema = await getJsonLdByType(page, 'FAQPage')
+      expect(schema, `${path} has hidden FAQPage schema`).toBeUndefined()
+    }
+  })
+
+  test('homepage FAQPage questions are all visible on the page', async ({ page }) => {
+    await page.goto('/')
     await waitForApp(page)
 
     const schema = await getJsonLdByType(page, 'FAQPage')
-    expect(schema, 'FAQPage schema not found on sign page').toBeDefined()
-
-    const questions = schema!['mainEntity'] as unknown[]
-    expect(Array.isArray(questions)).toBe(true)
+    expect(schema, 'FAQPage schema not found on homepage').toBeDefined()
+    const questions = schema!['mainEntity'] as { name: string }[]
     expect(questions.length).toBeGreaterThan(0)
+    const pageText = await page.locator('body').innerText()
+    for (const question of questions) {
+      expect(pageText, `FAQ question not visible: ${question.name}`).toContain(question.name)
+    }
   })
 
   // ── 6. Compatibility page Article schema ──────────────────────────────────
