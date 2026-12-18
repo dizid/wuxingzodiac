@@ -56,42 +56,12 @@ function buildTitle(
 }
 
 /**
- * Build FAQ entities for the compatibility page.
- */
-function buildCompatibilityFaq(
-  first: SignProfile,
-  second: SignProfile,
-  result: CompatibilityResult,
-): object[] {
-  const scoreText = result.score >= 75
-    ? 'highly compatible'
-    : result.score >= 50
-      ? 'moderately compatible'
-      : 'challenging to pair'
-
-  return [
-    {
-      '@type': 'Question',
-      name: `Are ${first.name} and ${second.name} compatible?`,
-      acceptedAnswer: {
-        '@type': 'Answer',
-        text: `${first.name} and ${second.name} are ${scoreText} in Chinese astrology with a compatibility score of ${result.score} out of 100. ${result.summary}`,
-      },
-    },
-    {
-      '@type': 'Question',
-      name: `What is the compatibility score for ${first.name} and ${second.name}?`,
-      acceptedAnswer: {
-        '@type': 'Answer',
-        text: `The compatibility score for ${first.name} and ${second.name} is ${result.score}/100 according to Wu Xing five-element astrology principles, which analyze the interplay of elemental energies and animal personality dynamics.`,
-      },
-    },
-  ]
-}
-
-/**
  * SEO for compatibility pair pages.
  * Canonical order is alphabetical by slug to avoid duplicate URLs.
+ *
+ * No FAQPage in the JSON-LD (T-0933, Dec 2026): pair pages show no FAQ
+ * section, and Google's rule is that FAQ structured data must match
+ * questions visible on the page.
  *
  * @param profileA - First sign profile.
  * @param profileB - Second sign profile.
@@ -160,10 +130,6 @@ export function useCompatibilitySeo(
                 { '@type': 'ListItem', position: 2, name: 'Compatibility', item: `${SITE_URL}/compatibility` },
                 { '@type': 'ListItem', position: 3, name: `${first.name} & ${second.name}`, item: url },
               ],
-            },
-            {
-              '@type': 'FAQPage',
-              mainEntity: buildCompatibilityFaq(first, second, result),
             },
           ],
         }),
