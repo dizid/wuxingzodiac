@@ -20,8 +20,11 @@ import {
 const siteUrl = 'https://wuxingzodiac.me'
 const pageDescription = `An ${READING_PAGE_COUNT}-page personalized PDF based on your birth-year Chinese zodiac sign and the five elements, written to you by name. ${READING_PRICE}, by email.`
 
-// usePageSeo includes the site share image (social posts link here)
-usePageSeo('WuXing Personal Reading', pageDescription, '/reading')
+// usePageSeo includes the site share image (social posts link here).
+// T-1021 (26 Dec 2026): the search title says what it is and what it costs
+// (DeepSeek T-1004 meta pair 1, fact-checked); was "WuXing Personal Reading".
+// The description already matches the facts (by email, not "instant download").
+usePageSeo(`Personal Five-Elements PDF — ${READING_PRICE} One-Time`, pageDescription, '/reading')
 
 const { trackEvent } = useAnalytics()
 
