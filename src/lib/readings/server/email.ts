@@ -66,17 +66,25 @@ export async function sendReadingEmail(to: string, ctx: ReadingContext, pdf: Buf
   const { sign } = person
   const label = READING_TYPES[input.type].label
   const recipient = input.recipientName ?? person.name
+  // Compatibility Reading (two people, T-1058): both names and both signs
+  const pair = ctx.people.length === 2 ? ctx.people[1]! : null
+  const who = pair ? `${person.name} & ${pair.name}` : person.name
+  const signs = pair ? `${sign.name} + ${pair.sign.name}` : sign.name
 
   const subject = input.isGift
-    ? `Your gift reading for ${recipient} — ${sign.name}`
-    : `${person.name}, your ${label} is here — ${sign.name}`
+    ? `Your gift reading for ${recipient} — ${signs}`
+    : `${who}, your ${label} is here — ${signs}`
 
   const intro = input.isGift
     ? `The ${label} you ordered for ${recipient} is attached as a PDF. Forward this email or print it — the cover is addressed to ${recipient}${input.giftMessage ? ' and includes your message' : ''}.`
-    : `Hi ${person.name}, your ${label} is attached as a PDF.`
+    : `Hi ${who}, your ${label} is attached as a PDF.`
 
-  const summary = `${sign.name} (${sign.chineseName}) · ${sign.archetype} · born ${person.birthDateLabel}`
-  const contents = `Inside: your element balance, core personality, strengths and blind spots, love, career and money, your ${ctx.year.year} ${ctx.year.signName} outlook and 5 next steps.`
+  const summary = pair
+    ? `${sign.name} (${sign.chineseName}) + ${pair.sign.name} (${pair.sign.chineseName})`
+    : `${sign.name} (${sign.chineseName}) · ${sign.archetype} · born ${person.birthDateLabel}`
+  const contents = pair
+    ? `Inside: your pairing, love, communication, conflict and making up, money and work, your ${ctx.year.year} ${ctx.year.signName} year together and 5 things to do together.`
+    : `Inside: your element balance, core personality, strengths and blind spots, love, career and money, your ${ctx.year.year} ${ctx.year.signName} outlook and 5 next steps.`
   const keep = "Keep this email — it's your copy. We don't store your reading."
 
   const html = `<!doctype html>

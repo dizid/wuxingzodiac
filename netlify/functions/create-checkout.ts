@@ -1,6 +1,6 @@
 import type { Context } from "@netlify/functions"
 import Stripe from 'stripe'
-import { validateReadingInput, toStripeMetadata, READING_TYPES } from '../../src/lib/readings/types'
+import { validateReadingInput, toStripeMetadata, READING_TYPES, type ReadingType } from '../../src/lib/readings/types'
 import { getSignForBirthDate } from '../../src/lib/readings/sign'
 
 function jsonResponse(body: Record<string, unknown>, status: number) {
@@ -41,6 +41,15 @@ function readAffiliateRef(cookieHeader: string | null): string {
   return ''
 }
 
+/** The Stripe price for a reading type, or '' when that type isn't on sale here. */
+export function priceIdFor(type: ReadingType): string {
+  if (type === 'personal') return process.env.STRIPE_PRICE_ID || ''
+  if (type === 'relationship') {
+    return process.env.COMPATIBILITY_READING_LIVE === 'true' ? process.env.STRIPE_COMPATIBILITY_PRICE_ID || '' : ''
+  }
+  return ''
+}
+
 export default async (req: Request, _context: Context) => {
   if (req.method !== 'POST') {
     return jsonResponse({ error: 'Method not allowed' }, 405)
@@ -65,6 +74,13 @@ export default async (req: Request, _context: Context) => {
       return jsonResponse({ error: 'This reading is not available yet' }, 400)
     }
 
+    // Each reading type has its own Stripe price. The Compatibility Reading
+    // (T-1058) also needs its own switch, so it can't go on sale by accident.
+    const priceId = priceIdFor(input.type)
+    if (!priceId) {
+      return jsonResponse({ error: 'This reading is not on sale yet.' }, 410)
+    }
+
     // Sign is always computed server-side from the birth date
     const sign = getSignForBirthDate(input.birthDates[0]!)
 
@@ -74,7 +90,7 @@ export default async (req: Request, _context: Context) => {
 
     const session = await stripe.checkout.sessions.create({
       mode: 'payment',
-      line_items: [{ price: process.env.STRIPE_PRICE_ID!, quantity: 1 }],
+      line_items: [{ price: priceId, quantity: 1 }],
       customer_email: input.email,
       metadata: {
         ...toStripeMetadata(input, sign.slug),
@@ -84,12 +100,14 @@ export default async (req: Request, _context: Context) => {
       // Shown above the pay button: honest about what the reading is based on
       custom_text: {
         submit: {
-          message: `Your ${READING_TYPES[input.type].label} is based on your birth-year sign (${sign.name}) and the five elements, written for you by name, and emailed to you as a PDF.`,
+          message: input.type === 'relationship'
+            ? `Your ${READING_TYPES[input.type].label} is based on your two birth-year signs (${sign.name} and ${getSignForBirthDate(input.birthDates[1]!).name}) and the five elements, written for you both by name, and emailed to you as a PDF.`
+            : `Your ${READING_TYPES[input.type].label} is based on your birth-year sign (${sign.name}) and the five elements, written for you by name, and emailed to you as a PDF.`,
         },
       },
-      success_url: `${siteUrl}/report/download?session_id={CHECKOUT_SESSION_ID}`,
+      success_url: `${siteUrl}/report/download?session_id={CHECKOUT_SESSION_ID}${input.type === 'relationship' ? '&reading=compatibility' : ''}`,
       // Back to the page the reading is ordered from
-      cancel_url: `${siteUrl}/reading`,
+      cancel_url: input.type === 'relationship' ? `${siteUrl}/reading/compatibility` : `${siteUrl}/reading`,
     })
 
     return jsonResponse({ url: session.url }, 200)

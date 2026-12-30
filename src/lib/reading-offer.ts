@@ -18,6 +18,18 @@ export const READING_PRICE = '$9.90'
 export const READING_PAGE_COUNT = 8
 
 /**
+ * The Compatibility Reading for two people (T-1058): its own build-time
+ * switch, COMPATIBILITY_READING_LIVE=true (needs READING_LIVE too). Off =
+ * no buy button on the pair pages and /reading/compatibility says "coming
+ * soon"; create-checkout also refuses it without STRIPE_COMPATIBILITY_PRICE_ID.
+ */
+export const COMPATIBILITY_READING_LIVE: boolean =
+  READING_LIVE && import.meta.env.COMPATIBILITY_READING_LIVE === 'true'
+export const COMPATIBILITY_READING_PATH = '/reading/compatibility'
+export const COMPATIBILITY_READING_PRICE = '$14.90'
+export const COMPATIBILITY_READING_PAGE_COUNT = 8
+
+/**
  * What we promise if a reading file has a problem, shown in the Terms of
  * Service (/terms). Keep it friendly and low-friction (Marc, 2026-10-21):
  * no policy or finality wording anywhere in the buying flow.
