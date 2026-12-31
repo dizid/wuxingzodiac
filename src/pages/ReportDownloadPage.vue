@@ -76,17 +76,17 @@ let purchaseTracked = false
  * GA4_API_SECRET is set (it isn't, Dec 31 2026): keep only one of the two, because
  * the server one counts as another visitor and GA4 wouldn't merge them.
  */
-function reportPurchase(sessionId: string, order: { amount?: unknown; currency?: unknown; signSlug?: unknown }) {
-  if (purchaseTracked || typeof order.amount !== 'number') return
+function reportPurchase(order: { orderRef?: unknown; amount?: unknown; currency?: unknown; signSlug?: unknown }) {
+  if (purchaseTracked || typeof order.orderRef !== 'string' || typeof order.amount !== 'number') return
   purchaseTracked = true
   try {
-    if (localStorage.getItem(TRACKED_PURCHASE_KEY) === sessionId) return
-    localStorage.setItem(TRACKED_PURCHASE_KEY, sessionId)
+    if (localStorage.getItem(TRACKED_PURCHASE_KEY) === order.orderRef) return
+    localStorage.setItem(TRACKED_PURCHASE_KEY, order.orderRef)
   } catch {
     // Storage blocked: still report it once for this page view
   }
   trackPurchase({
-    transactionId: sessionId,
+    transactionId: order.orderRef,
     value: order.amount,
     currency: typeof order.currency === 'string' ? order.currency : 'USD',
     itemId: 'personal-reading',
@@ -142,7 +142,7 @@ async function checkOrderStatus() {
     maskedEmail.value = data.email || ''
 
     // Only personal readings carry an amount; legacy Blueprint links don't
-    reportPurchase(sessionId, data)
+    reportPurchase(data)
 
     // Personalized reading still being written — keep polling until it's emailed
     if (data.status === 'generating') {

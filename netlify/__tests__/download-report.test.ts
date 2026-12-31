@@ -123,7 +123,7 @@ describe('GET /api/download-report (personalized reading)', () => {
     const res = await get(`session_id=${SESSION}&action=check`)
     expect(res.status).toBe(200)
     const body = await res.json()
-    expect(body).toMatchObject({ status: 'delivered', email: 'a•••@example.com', amount: 9.9, currency: 'USD' })
+    expect(body).toMatchObject({ status: 'delivered', email: 'a•••@example.com', orderRef: 'WX-1', amount: 9.9, currency: 'USD' })
     expect(body.downloadToken).toBeUndefined()
   })
 })

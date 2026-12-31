@@ -142,7 +142,7 @@ describe('begin_checkout', () => {
 describe('purchase', () => {
   const paidReading = {
     status: 'delivered', productName: 'Personal Reading', signName: 'Metal Horse',
-    signSlug: 'metal-horse', email: 'a•••@example.com', amount: 9.9, currency: 'USD',
+    signSlug: 'metal-horse', email: 'a•••@example.com', orderRef: 'WX-7', amount: 9.9, currency: 'USD',
   }
 
   async function openPage(query: Record<string, string>) {
@@ -157,12 +157,13 @@ describe('purchase', () => {
     await openPage({ session_id: 'cs_1' })
     await openPage({ session_id: 'cs_1' })
     expect(eventsNamed('purchase')).toEqual([['event', 'purchase', {
-      transaction_id: 'cs_1',
+      transaction_id: 'WX-7',
       currency: 'USD',
       value: 9.9,
       items: [{ item_id: 'personal-reading', item_name: 'WuXing Personal Reading', price: 9.9, quantity: 1, item_variant: 'metal-horse' }],
     }]])
 
+    stubFetch({ ...paidReading, orderRef: 'WX-8' })
     await openPage({ session_id: 'cs_2' })
     expect(eventsNamed('purchase')).toHaveLength(2)
   })

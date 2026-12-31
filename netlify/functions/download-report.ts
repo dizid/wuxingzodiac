@@ -126,7 +126,9 @@ export default async (req: Request, _context: Context) => {
         signName,
         signSlug: order.sign_slug,
         email: maskEmail(order.customer_email),
-        // What was really paid, for the page's GA4 purchase event
+        // For the page's GA4 purchase event: our own order number (the Stripe session id
+        // opens this status check, so it doesn't belong in analytics) and what was really paid
+        orderRef: `WX-${order.id}`,
         amount: Number(order.amount_cents) / 100,
         currency: String(order.currency || 'usd').toUpperCase(),
       }, 200)
