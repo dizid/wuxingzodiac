@@ -11,6 +11,7 @@ import SignBadge from '@/components/zodiac/SignBadge.vue'
 import type { SignProfile } from '@/types'
 import ReadingCTA from '@/components/readings/ReadingCTA.vue'
 import { useUserSign } from '@/composables/useUserSign'
+import { saveReadingBirthDate } from '@/lib/reading-prefill'
 
 const { setUserSign } = useUserSign()
 
@@ -23,6 +24,9 @@ usePageSeo(
 const birthYear = ref<number | null>(null)
 const birthMonth = ref<number>(1)
 const birthDay = ref<number>(1)
+// Month and day start on 1 January. Until the visitor picks one of them, the date
+// is only a default, so it isn't passed on to the reading order form.
+const pickedMonthOrDay = ref(false)
 const result = ref<SignProfile | null>(null)
 const hasSearched = ref(false)
 
@@ -81,6 +85,12 @@ function findSign() {
     result.value = profile
     // Save user's sign for personalization across the site
     setUserSign(slug)
+    // Prefill the reading order form with the same date
+    saveReadingBirthDate(
+      pickedMonthOrDay.value
+        ? `${birthYear.value}-${String(birthMonth.value).padStart(2, '0')}-${String(birthDay.value).padStart(2, '0')}`
+        : null,
+    )
   }
   hasSearched.value = true
 }
@@ -120,7 +130,7 @@ function findSign() {
             id="calc-birth-month"
             v-model.number="birthMonth"
             class="w-full bg-ash-800 text-ash-100 border border-ash-700 rounded-lg px-3 py-3 text-sm focus:outline-none focus:border-ash-500"
-            @change="clampDay"
+            @change="pickedMonthOrDay = true; clampDay()"
           >
             <option v-for="m in months" :key="m.value" :value="m.value">{{ m.label }}</option>
           </select>
@@ -133,6 +143,7 @@ function findSign() {
             id="calc-birth-day"
             v-model.number="birthDay"
             class="w-full bg-ash-800 text-ash-100 border border-ash-700 rounded-lg px-3 py-3 text-sm focus:outline-none focus:border-ash-500"
+            @change="pickedMonthOrDay = true"
           >
             <option v-for="d in days" :key="d" :value="d">{{ d }}</option>
           </select>
@@ -171,6 +182,14 @@ function findSign() {
         </div>
       </div>
 
+      <!-- Personal reading, right under the result -->
+      <ReadingCTA
+        placement="calculator_result"
+        :heading="`Your personal ${result.name} reading`"
+        :sign-name="result.name"
+        show-proof
+      />
+
       <!-- Element Pentagon Chart -->
       <ElementPentagonChart
         v-if="resultVisualData"
@@ -178,9 +197,6 @@ function findSign() {
         :element="result.element"
         size="sm"
       />
-
-      <!-- Personal reading -->
-      <ReadingCTA placement="calculator_result" :sign-name="result.name" />
 
       <!-- CTAs -->
       <div class="flex flex-wrap justify-center gap-4">

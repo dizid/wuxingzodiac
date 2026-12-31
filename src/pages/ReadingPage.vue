@@ -13,6 +13,7 @@ import {
   READING_LIVE,
   READING_PRICE,
   READING_PAGE_COUNT,
+  READING_SAMPLE_PAGES,
   READING_WAITLIST_TAG,
   readingProductJsonLd,
 } from '@/lib/reading-offer'
@@ -61,13 +62,6 @@ async function goToMainAction() {
   await nextTick()
   actionSection.value?.scrollIntoView({ behavior: 'smooth', block: 'center' })
 }
-
-// Rendered from the sample reading PDF (test name "Anna", born 14 May 1990)
-const samplePages = [
-  { src: '/reading/sample-anna-cover.jpg', caption: 'The cover, with your name and sign', alt: 'Sample cover page: a reading for Anna, Metal Horse, The Armored Charger, with the Chinese characters 庚午' },
-  { src: '/reading/sample-anna-elements.jpg', caption: 'Your five elements', alt: 'Sample page "Your Five Elements": element strength bars for Metal, Water, Earth, Wood and Fire, with what each means for Anna' },
-  { src: '/reading/sample-anna-love.jpg', caption: 'How you love', alt: 'Sample page "How You Love": love style, what Anna needs, her best matches and what to watch out for' },
-]
 
 // The zodiac year a reading bought today covers: the year in progress, or from
 // 1 January the coming one (src/lib/readings/reading-year.ts)
@@ -183,7 +177,7 @@ const faqs = computed(() => [
         aria-label="Sample pages"
       >
         <figure
-          v-for="(page, index) in samplePages"
+          v-for="(page, index) in READING_SAMPLE_PAGES"
           :key="page.src"
           class="w-[75%] shrink-0 snap-center sm:w-auto"
         >

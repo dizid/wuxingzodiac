@@ -13,12 +13,14 @@ import {
   type CheckoutRequestBody,
 } from '@/lib/readings/types'
 import { getSignForBirthDate } from '@/lib/readings/sign'
+import { loadReadingBirthDate } from '@/lib/reading-prefill'
+import { READING_PRICE_USD } from '@/lib/reading-offer'
 
 const props = withDefaults(defineProps<{ readingType?: ReadingType }>(), {
   readingType: 'personal',
 })
 
-const { trackEvent } = useAnalytics()
+const { trackEvent, trackBeginCheckout } = useAnalytics()
 
 const name = ref('')
 const birthDate = ref('')
@@ -43,6 +45,8 @@ const inputClass =
   'w-full px-4 py-3 bg-ash-900/50 border border-ash-700 rounded-xl text-ash-100 placeholder-ash-500 focus:border-[var(--el-500)] focus:ring-2 focus:ring-[var(--el-500)]/20 outline-none transition-all disabled:opacity-50'
 
 onMounted(() => {
+  // The date the visitor already entered in the free calculator, if any
+  birthDate.value = loadReadingBirthDate()
   nameInput.value?.focus()
 })
 
@@ -90,6 +94,15 @@ async function handleSubmit() {
       // Show validation messages (4xx); keep server errors generic
       throw new Error(res.status < 500 && data.error ? data.error : 'Failed to create checkout session')
     }
+
+    // Checkout exists at Stripe: GA4's standard event, sent before leaving the site
+    trackBeginCheckout([{
+      id: `${props.readingType}-reading`,
+      title: 'WuXing Personal Reading',
+      price: READING_PRICE_USD,
+      quantity: 1,
+      variant: sign.slug,
+    }], READING_PRICE_USD)
 
     window.location.href = data.url
   } catch (e) {
