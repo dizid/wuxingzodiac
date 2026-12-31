@@ -217,7 +217,8 @@ export function renderDocument(options: DocumentOptions): string {
     background: rgba(23, 23, 23, 0.7); border: 1px solid rgba(var(--el-glow), 0.35);
   }
   .cover-gift-label { font-size: 8.5pt; letter-spacing: 0.2em; text-transform: uppercase; color: var(--el-accent); }
-  .cover-gift p { margin: 3mm 0 0; font-size: 11pt; font-style: italic; color: #e5e5e5; }
+  /* anywhere: a long word without spaces (a link, "haaaaappy") ran off the page */
+  .cover-gift p { margin: 3mm 0 0; font-size: 11pt; font-style: italic; color: #e5e5e5; overflow-wrap: anywhere; }
   .cover-footer { margin-top: auto; font-size: 8.5pt; color: #737373; letter-spacing: 0.06em; }
 
   /* ── Interior ── */
