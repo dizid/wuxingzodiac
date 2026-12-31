@@ -16,7 +16,7 @@ useHead({
   meta: [{ name: 'robots', content: 'noindex' }],
 })
 
-const { trackEvent } = useAnalytics()
+const { trackEvent, trackPurchase } = useAnalytics()
 const route = useRoute()
 
 type PageState = 'loading' | 'race-condition' | 'generating' | 'delivered' | 'ready' | 'downloading' | 'error'
@@ -66,6 +66,35 @@ function schedule(fn: () => void, ms: number) {
   pollTimer = setTimeout(fn, ms)
 }
 
+// Last order reported to GA4, so a reload or a later visit doesn't count it twice
+const TRACKED_PURCHASE_KEY = 'wuxing_tracked_purchase'
+let purchaseTracked = false
+
+/**
+ * GA4 purchase event for a paid personal reading. The status check only answers 200
+ * for a paid order. stripe-webhook.ts can send the same event from the server when
+ * GA4_API_SECRET is set (it isn't, Dec 31 2026): keep only one of the two, because
+ * the server one counts as another visitor and GA4 wouldn't merge them.
+ */
+function reportPurchase(sessionId: string, order: { amount?: unknown; currency?: unknown; signSlug?: unknown }) {
+  if (purchaseTracked || typeof order.amount !== 'number') return
+  purchaseTracked = true
+  try {
+    if (localStorage.getItem(TRACKED_PURCHASE_KEY) === sessionId) return
+    localStorage.setItem(TRACKED_PURCHASE_KEY, sessionId)
+  } catch {
+    // Storage blocked: still report it once for this page view
+  }
+  trackPurchase({
+    transactionId: sessionId,
+    value: order.amount,
+    currency: typeof order.currency === 'string' ? order.currency : 'USD',
+    itemId: 'personal-reading',
+    itemName: 'WuXing Personal Reading',
+    variant: typeof order.signSlug === 'string' ? order.signSlug : '',
+  })
+}
+
 async function checkOrderStatus() {
   const sessionId = getSessionId()
   if (!sessionId) {
@@ -111,6 +140,9 @@ async function checkOrderStatus() {
     signName.value = data.signName || 'Your Sign'
     productName.value = data.productName || 'Elemental Blueprint'
     maskedEmail.value = data.email || ''
+
+    // Only personal readings carry an amount; legacy Blueprint links don't
+    reportPurchase(sessionId, data)
 
     // Personalized reading still being written — keep polling until it's emailed
     if (data.status === 'generating') {

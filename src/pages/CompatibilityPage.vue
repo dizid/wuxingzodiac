@@ -14,6 +14,7 @@ import {
 import { useAnalytics } from '@/composables/useAnalytics'
 import { usePageSeo } from '@/composables/useSignSeo'
 import { useCompatibilitySeo } from '@/composables/useCompatibilitySeo'
+import { useUserSign } from '@/composables/useUserSign'
 import { READING_LIVE } from '@/lib/reading-offer'
 import type { SignProfile, EnhancedCompatibilityResult } from '@/types'
 
@@ -56,6 +57,17 @@ const result = computed<EnhancedCompatibilityResult | undefined>(() => {
     profileB.value.animal,
     profileB.value.element,
   )
+})
+
+// Personal heading for the reading CTA. The visitor's own sign is only known after
+// they used the calculator; otherwise ask, because the pair is sorted by slug and
+// doesn't say which of the two they are.
+const { userSign } = useUserSign()
+const readingHeading = computed(() => {
+  if (userSign.value) return `Your personal ${userSign.value.name} reading`
+  if (!profileA.value || !profileB.value) return undefined
+  if (profileA.value.slug === profileB.value.slug) return `Your personal ${profileA.value.name} reading`
+  return `${profileA.value.name} or ${profileB.value.name}? Get your personal reading`
 })
 
 const elementInteraction = computed(() => {
@@ -133,15 +145,17 @@ const popularPairs = [
         :profile-b="profileB"
         :result="result"
         :element-interaction="elementInteraction"
-      />
-
-      <!-- Personal reading (relationship reading is only mentioned, never a button) -->
-      <div class="mt-8">
-        <ReadingCTA
-          placement="compatibility_result"
-          :note="relationshipReadingNote"
-        />
-      </div>
+      >
+        <!-- Personal reading (relationship reading is only mentioned, never a button) -->
+        <template #after-summary>
+          <ReadingCTA
+            placement="compatibility_result"
+            :heading="readingHeading"
+            :note="relationshipReadingNote"
+            show-proof
+          />
+        </template>
+      </CompatibilityResults>
 
       <!-- CTA Funnel -->
       <div class="mt-8">

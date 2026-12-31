@@ -79,6 +79,9 @@ const shareDescription = computed(() => {
       <p class="text-ash-300 leading-relaxed">{{ result.summary }}</p>
     </div>
 
+    <!-- Right under the result, before the detailed sections (the page puts the reading CTA here) -->
+    <slot name="after-summary" />
+
     <!-- Wu Xing Element Interaction -->
     <div class="glass rounded-2xl p-6">
       <h2 class="font-display text-xl font-semibold text-ash-100 mb-3">Wu Xing Element Interaction</h2>

@@ -107,21 +107,21 @@ test.describe('CalculatorPage', () => {
     await fillAndSubmit(page, 1990, 6, 15)
 
     // Result heading should appear (the sign name also shows in the badge and the reading offer)
-    await expect(page.locator('h2', { hasText: /Metal Horse/ })).toBeVisible()
+    await expect(page.locator('h2', { hasText: /You are an? Metal Horse/ })).toBeVisible()
   })
 
   // ── 8. Lunar boundary: 1990/Jan/26 → Earth Snake (before Lunar New Year) ─
   test('calculates Earth Snake for January 26, 1990 (before Lunar New Year)', async ({ page }) => {
     // Lunar New Year 1990 was January 27 — Jan 26 is still Earth Snake year
     await fillAndSubmit(page, 1990, 1, 26)
-    await expect(page.locator('h2', { hasText: /Earth Snake/ })).toBeVisible()
+    await expect(page.locator('h2', { hasText: /You are an? Earth Snake/ })).toBeVisible()
   })
 
   // ── 9. Lunar boundary: 1990/Jan/27 → Metal Horse (on/after Lunar New Year) ─
   test('calculates Metal Horse for January 27, 1990 (on Lunar New Year)', async ({ page }) => {
     // January 27, 1990 is the first day of the Metal Horse year
     await fillAndSubmit(page, 1990, 1, 27)
-    await expect(page.locator('h2', { hasText: /Metal Horse/ })).toBeVisible()
+    await expect(page.locator('h2', { hasText: /You are an? Metal Horse/ })).toBeVisible()
   })
 
   // ── 10. Result card shows sign info ──────────────────────────────────────
@@ -129,7 +129,7 @@ test.describe('CalculatorPage', () => {
     await fillAndSubmit(page, 1990, 6, 15)
 
     // Sign name heading
-    await expect(page.locator('h2', { hasText: /Metal Horse/ })).toBeVisible()
+    await expect(page.locator('h2', { hasText: /You are an? Metal Horse/ })).toBeVisible()
 
     // Chinese name (the sign badge shows it too)
     await expect(page.getByText('庚午', { exact: true }).first()).toBeVisible()

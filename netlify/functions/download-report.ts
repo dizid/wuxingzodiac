@@ -98,7 +98,8 @@ export default async (req: Request, _context: Context) => {
 
     // Look up the order
     const [order] = await sql`
-      SELECT id, sign_slug, status, download_count, fulfilled_at, customer_email, reading_status, reading_attempts
+      SELECT id, sign_slug, status, download_count, fulfilled_at, customer_email, reading_status, reading_attempts,
+        amount_cents, currency
       FROM report_orders
       WHERE stripe_session_id = ${sessionId}
     `
@@ -125,6 +126,9 @@ export default async (req: Request, _context: Context) => {
         signName,
         signSlug: order.sign_slug,
         email: maskEmail(order.customer_email),
+        // What was really paid, for the page's GA4 purchase event
+        amount: Number(order.amount_cents) / 100,
+        currency: String(order.currency || 'usd').toUpperCase(),
       }, 200)
     }
 

@@ -17,6 +17,20 @@ export const READING_PATH = '/reading'
 export const READING_PRICE = '$9.90'
 export const READING_PAGE_COUNT = 8
 
+/** READING_PRICE as a number, in USD, for analytics events */
+export const READING_PRICE_USD = Number(READING_PRICE.replace(/^\$/, ''))
+
+/**
+ * Sample pages shown on /reading and in the CTAs under free results.
+ * Rendered from the sample reading PDF (test name "Anna", born 14 May 1990).
+ * Each .jpg has -400.webp and -640.webp copies next to it in public/reading/.
+ */
+export const READING_SAMPLE_PAGES = [
+  { src: '/reading/sample-anna-cover.jpg', caption: 'The cover, with your name and sign', alt: 'Sample cover page: a reading for Anna, Metal Horse, The Armored Charger, with the Chinese characters 庚午' },
+  { src: '/reading/sample-anna-elements.jpg', caption: 'Your five elements', alt: 'Sample page "Your Five Elements": element strength bars for Metal, Water, Earth, Wood and Fire, with what each means for Anna' },
+  { src: '/reading/sample-anna-love.jpg', caption: 'How you love', alt: 'Sample page "How You Love": love style, what Anna needs, her best matches and what to watch out for' },
+]
+
 /**
  * What we promise if a reading file has a problem, shown in the Terms of
  * Service (/terms). Keep it friendly and low-friction (Marc, 2026-10-21):

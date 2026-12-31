@@ -119,11 +119,11 @@ describe('GET /api/download-report (legacy Blueprint)', () => {
 
 describe('GET /api/download-report (personalized reading)', () => {
   it('status check is unchanged and hands out no token (the PDF is emailed)', async () => {
-    orderRow.current = { ...orderRow.current, reading_status: 'delivered', reading_attempts: 1 }
+    orderRow.current = { ...orderRow.current, reading_status: 'delivered', reading_attempts: 1, amount_cents: 990, currency: 'usd' }
     const res = await get(`session_id=${SESSION}&action=check`)
     expect(res.status).toBe(200)
     const body = await res.json()
-    expect(body).toMatchObject({ status: 'delivered', email: 'a•••@example.com' })
+    expect(body).toMatchObject({ status: 'delivered', email: 'a•••@example.com', amount: 9.9, currency: 'USD' })
     expect(body.downloadToken).toBeUndefined()
   })
 })

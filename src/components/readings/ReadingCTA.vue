@@ -7,7 +7,7 @@ import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
 import { useAnalytics } from '@/composables/useAnalytics'
 import { useReadingYear } from '@/composables/useReadingYear'
-import { READING_PATH, READING_PRICE, READING_PAGE_COUNT } from '@/lib/reading-offer'
+import { READING_PATH, READING_PRICE, READING_PAGE_COUNT, READING_SAMPLE_PAGES } from '@/lib/reading-offer'
 
 const props = withDefaults(defineProps<{
   /** Where the CTA sits, sent with the reading_cta_click event (e.g. 'sign_end') */
@@ -18,8 +18,13 @@ const props = withDefaults(defineProps<{
   signName?: string
   /** Optional plain-text line under the full card (never a button) */
   note?: string
+  /** Personal heading for the full card, e.g. 'Your personal Fire Horse reading' */
+  heading?: string
+  /** Full card only: show sample pages and the payment/delivery facts next to the button */
+  showProof?: boolean
 }>(), {
   variant: 'full',
+  showProof: false,
 })
 
 const { trackReadingCtaClick } = useAnalytics()
@@ -73,10 +78,12 @@ const highlights = computed(() => [
       WuXing Personal Reading
     </p>
     <h2 class="element-text font-display text-2xl md:text-3xl font-bold mb-3">
-      {{ READING_PAGE_COUNT }} pages written for you
+      <template v-if="heading">{{ heading }}</template>
+      <template v-else>{{ READING_PAGE_COUNT }} pages written for you</template>
     </h2>
     <p class="text-ash-300 mb-5">
-      A personalized PDF based on your birth-year sign and the five elements, written to you by name
+      <template v-if="heading">An {{ READING_PAGE_COUNT }}-page</template><template v-else>A</template>
+      personalized PDF based on your birth-year sign and the five elements, written to you by name
       and delivered by email.
       <template v-if="signName">More depth than the free {{ signName }} profile.</template>
     </p>
@@ -94,6 +101,26 @@ const highlights = computed(() => [
       </li>
     </ul>
 
+    <!-- Sample pages: the same three as on /reading -->
+    <figure v-if="showProof" class="mb-6">
+      <div class="grid grid-cols-3 gap-2 sm:gap-4 max-w-md">
+        <picture v-for="page in READING_SAMPLE_PAGES" :key="page.src" class="block">
+          <source type="image/webp" :srcset="page.src.replace(/\.jpg$/, '-400.webp')" />
+          <img
+            :src="page.src"
+            :alt="page.alt"
+            width="640"
+            height="906"
+            loading="lazy"
+            class="w-full h-auto rounded-lg ring-1 ring-ash-800"
+          />
+        </picture>
+      </div>
+      <figcaption class="text-ash-400 text-xs mt-2">
+        Sample pages from a reading for Anna, a Metal Horse. Yours is written for you.
+      </figcaption>
+    </figure>
+
     <div class="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-5">
       <RouterLink
         :to="READING_PATH"
@@ -104,9 +131,14 @@ const highlights = computed(() => [
       </RouterLink>
       <p class="text-ash-200 text-center sm:text-left">
         <span class="font-semibold">{{ READING_PRICE }}</span>
-        <span class="text-ash-400 text-sm"> &middot; one-time</span>
+        <!-- With showProof the line below already says it's a one-time payment -->
+        <span v-if="!showProof" class="text-ash-400 text-sm"> &middot; one-time</span>
       </p>
     </div>
+
+    <p v-if="showProof" class="text-ash-300 text-sm mt-4 text-center sm:text-left">
+      One-time payment, no subscription. Delivered by email, usually within a few minutes.
+    </p>
 
     <p v-if="note" class="text-ash-400 text-sm mt-5">{{ note }}</p>
   </section>

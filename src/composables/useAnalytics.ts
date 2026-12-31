@@ -91,7 +91,7 @@ export function useAnalytics() {
       })
     },
 
-    /** GA4 standard: begin_checkout — fired when user clicks Checkout */
+    /** GA4 standard: begin_checkout — fired when a checkout was created, just before the redirect to Stripe */
     trackBeginCheckout: (items: Array<{
       id: string; title: string; price: number; quantity: number; variant?: string
     }>, total: number) => {
@@ -105,6 +105,25 @@ export function useAnalytics() {
           quantity: item.quantity,
           item_variant: item.variant || '',
         })),
+      })
+    },
+
+    /** GA4 standard: purchase — fired once per paid order on the post-payment page */
+    trackPurchase: (order: {
+      transactionId: string; value: number; currency: string
+      itemId: string; itemName: string; variant?: string
+    }) => {
+      trackEvent('purchase', {
+        transaction_id: order.transactionId,
+        currency: order.currency,
+        value: order.value,
+        items: [{
+          item_id: order.itemId,
+          item_name: order.itemName,
+          price: order.value,
+          quantity: 1,
+          item_variant: order.variant || '',
+        }],
       })
     },
 
