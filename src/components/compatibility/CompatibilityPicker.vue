@@ -73,7 +73,8 @@ watch(
 )
 
 const canSubmit = computed(() => {
-  return props.modelValueA && props.modelValueB && props.modelValueA !== props.modelValueB
+  // Same sign is allowed: couples born in the same year are common and the page exists
+  return Boolean(props.modelValueA && props.modelValueB)
 })
 
 function swap() {
@@ -141,14 +142,14 @@ const elementTextColors: Record<ZodiacElement, string> = {
         <button
           v-for="an in zodiacAnimals"
           :key="an.animal"
-          class="flex items-center gap-1 px-2 py-1.5 rounded-lg border transition-all text-left min-w-0"
+          class="flex flex-col sm:flex-row items-center gap-1 px-1 sm:px-2 py-1.5 rounded-lg border transition-all sm:text-left min-w-0"
           :class="animalA === an.animal
             ? `${elementBgColors[elementA]} ${elementColors[elementA]} ring-2 border-transparent`
             : 'border-ash-700/50 hover:border-ash-500 bg-ash-800/30'"
           @click="animalA = an.animal"
         >
           <span class="text-sm leading-none shrink-0">{{ an.emoji }}</span>
-          <span class="text-xs truncate" :class="animalA === an.animal ? 'text-ash-100' : 'text-ash-400'">{{ an.name }}</span>
+          <span class="text-xs truncate max-w-full" :class="animalA === an.animal ? 'text-ash-100' : 'text-ash-400'">{{ an.name }}</span>
         </button>
       </div>
     </div>
@@ -194,14 +195,14 @@ const elementTextColors: Record<ZodiacElement, string> = {
         <button
           v-for="an in zodiacAnimals"
           :key="an.animal"
-          class="flex items-center gap-1 px-2 py-1.5 rounded-lg border transition-all text-left min-w-0"
+          class="flex flex-col sm:flex-row items-center gap-1 px-1 sm:px-2 py-1.5 rounded-lg border transition-all sm:text-left min-w-0"
           :class="animalB === an.animal
             ? `${elementBgColors[elementB]} ${elementColors[elementB]} ring-2 border-transparent`
             : 'border-ash-700/50 hover:border-ash-500 bg-ash-800/30'"
           @click="animalB = an.animal"
         >
           <span class="text-sm leading-none shrink-0">{{ an.emoji }}</span>
-          <span class="text-xs truncate" :class="animalB === an.animal ? 'text-ash-100' : 'text-ash-400'">{{ an.name }}</span>
+          <span class="text-xs truncate max-w-full" :class="animalB === an.animal ? 'text-ash-100' : 'text-ash-400'">{{ an.name }}</span>
         </button>
       </div>
     </div>
