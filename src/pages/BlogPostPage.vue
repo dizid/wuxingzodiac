@@ -5,6 +5,7 @@ import { useHead } from '@unhead/vue'
 import { useAnalytics } from '@/composables/useAnalytics'
 import ReadingCTA from '@/components/readings/ReadingCTA.vue'
 import { formatBlogDate, getSnapshotPost, getSnapshotPosts } from '@/lib/blog-snapshot'
+import { clampDescription, withSiteName } from '@/lib/meta-description'
 import { relatedPostsFor } from '@/lib/related-posts'
 import type { BlogPost } from '@/types'
 
@@ -32,8 +33,8 @@ const headData = computed(() => {
     }
   }
 
-  const title = `${post.value.title} | Wu Xing Zodiac`
-  const description = post.value.excerpt
+  const title = withSiteName(post.value.title)
+  const description = clampDescription(post.value.excerpt)
   const url = `https://wuxingzodiac.me/blog/${post.value.slug}`
   // Same share image as the home page (posts have no cover images today)
   const image = post.value.coverImage || 'https://wuxingzodiac.me/og/home.png'

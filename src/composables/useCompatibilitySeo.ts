@@ -1,5 +1,6 @@
 import { useHead } from '@unhead/vue'
 import type { SignProfile, CompatibilityResult, EnhancedCompatibilityResult } from '@/types'
+import { clampDescription, withSiteName } from '@/lib/meta-description'
 import { DEFAULT_OG_IMAGE } from '@/composables/useSignSeo'
 
 const SITE_NAME = 'Wu Xing Zodiac'
@@ -26,17 +27,17 @@ function buildDescription(
   result: CompatibilityResult,
   options: CompatibilitySeoOptions,
 ): string {
-  const baseDesc = result.summary.slice(0, 130)
+  const { summary } = result
 
   if (options.breakdown) {
     const { chemistry, support, friction } = options.breakdown
-    return (
+    return clampDescription(
       `${first.name} & ${second.name}: ${result.score}/100 overall compatibility. ` +
-      `Chemistry ${chemistry}%, Support ${support}%, Friction ${friction}%. ${baseDesc}...`
+      `Chemistry ${chemistry}%, Support ${support}%, Friction ${friction}%. ${summary}`,
     )
   }
 
-  return `${first.name} and ${second.name} compatibility score: ${result.score}/100. ${baseDesc}...`
+  return clampDescription(`${first.name} and ${second.name} compatibility score: ${result.score}/100. ${summary}`)
 }
 
 /**
@@ -50,9 +51,9 @@ function buildTitle(
   matchLabel?: string,
 ): string {
   if (matchLabel) {
-    return `${first.name} & ${second.name}: ${matchLabel} | ${SITE_NAME}`
+    return withSiteName(`${first.name} & ${second.name}: ${matchLabel}`)
   }
-  return `${first.name} & ${second.name} Compatibility: ${result.score}% | ${SITE_NAME}`
+  return withSiteName(`${first.name} & ${second.name} Compatibility: ${result.score}%`)
 }
 
 /**
