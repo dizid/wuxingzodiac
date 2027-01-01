@@ -96,6 +96,23 @@ describe('ReadingPage (/reading)', () => {
     }
   })
 
+  // T-1117: a tap on the order button before the page had started did nothing
+  it.runIf(INTAKE_FORM_PRESENT)('the order button works before the page has started: /reading?order=1 opens the form', async () => {
+    const closed = await mountReadingPage('true')
+    const orderButton = closed.findAll('button').find(button => button.text().includes('Get your reading'))!
+    expect(orderButton.attributes()).toMatchObject({ type: 'submit', name: 'order', value: '1' })
+    const form = closed.findAll('form').find(candidate => candidate.element.contains(orderButton.element))!
+    expect(form.attributes()).toMatchObject({ action: '/reading', method: 'get' })
+
+    window.history.replaceState(null, '', '/reading?order=1')
+    try {
+      const opened = await mountReadingPage('true')
+      await vi.waitFor(() => expect(opened.find('#reading-name').exists()).toBe(true))
+    } finally {
+      window.history.replaceState(null, '', '/')
+    }
+  })
+
   it('explains the offer honestly: 8 pages, by name, $9.90, email, FAQ and disclaimer', async () => {
     const text = (await mountReadingPage('')).text()
     expect(text).toContain('8-page personalized PDF based on your birth-year sign and the five elements')

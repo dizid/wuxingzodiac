@@ -1,6 +1,6 @@
 # Wu Xing Zodiac
 
-> Wu Xing Zodiac (https://wuxingzodiac.me) explains the Chinese zodiac through the five elements (Wu Xing): Wood, Fire, Earth, Metal and Water. Each of the 12 animal signs meets each element once in the 60-year cycle, giving 60 element-animal profiles (for example Metal Horse, Water Rabbit). Free sign calculator, profiles and compatibility pages; one optional paid product, a personal PDF reading. Made by Dizid (https://dizid.com). For entertainment and self-reflection.
+> Wu Xing Zodiac (https://wuxingzodiac.me) explains the Chinese zodiac through the five elements (Wu Xing): Wood, Fire, Earth, Metal and Water. Each of the 12 animal signs meets each element once in the 60-year cycle, giving 60 element-animal profiles (for example Metal Horse, Water Rabbit). Free sign calculator, profiles and compatibility pages; one optional paid product, a personal PDF reading. Made by dizid (https://dizid.com). For entertainment and self-reflection.
 
 ## Free tools and reference pages
 - [Sign calculator](https://wuxingzodiac.me/calculator): enter a birth date and get your element-animal sign. It accounts for the Lunar New Year, so people born in January or February get the right year.

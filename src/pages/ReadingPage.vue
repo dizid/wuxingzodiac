@@ -2,7 +2,7 @@
 // /reading: the one landing page for the WuXing Personal Reading. Every CTA
 // and social post links here. READING_LIVE (src/lib/reading-offer.ts) decides
 // whether the main action is the launch waitlist or the order form.
-import { computed, ref, nextTick, defineAsyncComponent, type Component } from 'vue'
+import { computed, ref, nextTick, onMounted, defineAsyncComponent, type Component } from 'vue'
 import { RouterLink } from 'vue-router'
 import { useHead } from '@unhead/vue'
 import NewsletterForm from '@/components/ui/NewsletterForm.vue'
@@ -11,6 +11,7 @@ import { useAnalytics } from '@/composables/useAnalytics'
 import { useReadingYear } from '@/composables/useReadingYear'
 import {
   READING_LIVE,
+  READING_PATH,
   READING_PRICE,
   READING_PAGE_COUNT,
   READING_WAITLIST_TAG,
@@ -54,6 +55,12 @@ function openIntakeForm() {
   showIntakeForm.value = true
   trackEvent('reading_form_open', { source: 'reading_page' })
 }
+
+// The order button is a real form button: a tap before the page has started (slow phone)
+// isn't lost, the browser then loads /reading?order=1 and the form opens here.
+onMounted(() => {
+  if (canOrder && new URLSearchParams(window.location.search).has('order')) openIntakeForm()
+})
 
 // Bottom-of-page button: jump back to the main action (and open the form when selling)
 async function goToMainAction() {
@@ -135,13 +142,17 @@ const faqs = computed(() => [
           <div v-if="showIntakeForm" class="glass rounded-2xl p-6 md:p-8">
             <component :is="orderForm" reading-type="personal" />
           </div>
-          <button
-            v-else
-            class="btn-element text-lg px-8 py-3"
-            @click="openIntakeForm"
-          >
-            Get your reading &mdash; {{ READING_PRICE }}
-          </button>
+          <form v-else :action="READING_PATH" method="get">
+            <button
+              type="submit"
+              name="order"
+              value="1"
+              class="btn-element text-lg px-8 py-3"
+              @click.prevent="openIntakeForm"
+            >
+              Get your reading &mdash; {{ READING_PRICE }}
+            </button>
+          </form>
         </template>
 
         <!-- Not on sale yet: launch waitlist through the newsletter signup -->

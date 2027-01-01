@@ -4,7 +4,7 @@
 // ?a=<sign slug>&b=<sign slug>, which only sets the heading and a hint in
 // the form; the order form asks both names and birth dates. Selling only
 // where COMPATIBILITY_READING_LIVE is on; otherwise "coming soon" + noindex.
-import { computed, ref, nextTick, defineAsyncComponent, type Component } from 'vue'
+import { computed, ref, nextTick, onMounted, defineAsyncComponent, type Component } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import { useHead } from '@unhead/vue'
 import { usePageSeo } from '@/composables/useSignSeo'
@@ -13,6 +13,7 @@ import { useReadingYear } from '@/composables/useReadingYear'
 import { getAllSignSlugs } from '@/lib/zodiac-data'
 import {
   COMPATIBILITY_READING_LIVE,
+  COMPATIBILITY_READING_PATH,
   COMPATIBILITY_READING_PRICE,
   COMPATIBILITY_READING_PAGE_COUNT,
 } from '@/lib/reading-offer'
@@ -36,7 +37,10 @@ const validSlugs = new Set(getAllSignSlugs())
 function signName(slug: string): string {
   return slug.split('-').map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(' ')
 }
+// The pre-built page knows no query, so the signs are filled in after mount (clean hydration)
+const mounted = ref(false)
 const picked = computed(() => {
+  if (!mounted.value) return null
   const a = typeof route.query.a === 'string' ? route.query.a : ''
   const b = typeof route.query.b === 'string' ? route.query.b : ''
   if (!validSlugs.has(a) || !validSlugs.has(b)) return null
@@ -51,6 +55,13 @@ async function openForm() {
   await nextTick()
   actionSection.value?.scrollIntoView({ behavior: 'smooth', block: 'center' })
 }
+
+// Same as /reading: the order button is a real form button, so a tap before the page has
+// started (slow phone) loads this page with ?order=1 and the form opens here.
+onMounted(() => {
+  mounted.value = true
+  if (IntakeForm && new URLSearchParams(window.location.search).has('order')) openForm()
+})
 
 // Rendered from the sample PDF (fictional Anna, Metal Horse 1990, and Ben, Metal Goat 1991)
 const samplePages = [
@@ -95,9 +106,21 @@ const insidePages = computed(() => [
           <div v-if="showForm" class="glass rounded-2xl p-6 md:p-8">
             <component :is="IntakeForm" :expected-slugs="picked?.slugs" :expected-names="picked?.names" />
           </div>
-          <button v-else class="btn-element text-lg px-8 py-3" @click="openForm">
-            Get your Compatibility Reading &mdash; {{ COMPATIBILITY_READING_PRICE }}
-          </button>
+          <form v-else :action="COMPATIBILITY_READING_PATH" method="get">
+            <template v-if="picked">
+              <input type="hidden" name="a" :value="picked.slugs[0]" />
+              <input type="hidden" name="b" :value="picked.slugs[1]" />
+            </template>
+            <button
+              type="submit"
+              name="order"
+              value="1"
+              class="btn-element text-lg px-8 py-3"
+              @click.prevent="openForm"
+            >
+              Get your Compatibility Reading &mdash; {{ COMPATIBILITY_READING_PRICE }}
+            </button>
+          </form>
         </template>
         <p v-else class="text-ash-400">Coming soon. Meanwhile, the free pair pages show your match.</p>
         <RouterLink

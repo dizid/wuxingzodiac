@@ -41,6 +41,17 @@ function readAffiliateRef(cookieHeader: string | null): string {
   return ''
 }
 
+/**
+ * Where Stripe sends the buyer back to. On a deploy preview or branch deploy that is
+ * the preview itself: SITE_URL has the live address in every Netlify context, so a test
+ * order on a preview used to end on the live site, which doesn't know that order.
+ */
+function returnOrigin(req: Request, context: Context): string {
+  const deployContext = context.deploy?.context
+  if (deployContext && deployContext !== 'production') return new URL(req.url).origin
+  return process.env.SITE_URL || 'https://wuxingzodiac.me'
+}
+
 /** The Stripe price for a reading type, or '' when that type isn't on sale here. */
 export function priceIdFor(type: ReadingType): string {
   if (type === 'personal') return process.env.STRIPE_PRICE_ID || ''
@@ -50,7 +61,7 @@ export function priceIdFor(type: ReadingType): string {
   return ''
 }
 
-export default async (req: Request, _context: Context) => {
+export default async (req: Request, context: Context) => {
   if (req.method !== 'POST') {
     return jsonResponse({ error: 'Method not allowed' }, 405)
   }
@@ -86,7 +97,7 @@ export default async (req: Request, _context: Context) => {
 
     const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!)
 
-    const siteUrl = process.env.SITE_URL || 'https://wuxingzodiac.me'
+    const siteUrl = returnOrigin(req, context)
 
     const session = await stripe.checkout.sessions.create({
       mode: 'payment',

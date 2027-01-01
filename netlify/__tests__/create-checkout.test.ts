@@ -155,6 +155,30 @@ describe('create-checkout function', () => {
       })
     })
 
+    // T-1117: SITE_URL is the live address in every Netlify context, previews included
+    describe('where Stripe sends the buyer back to', () => {
+      const PREVIEW = 'https://deploy-preview-15--wuxingzodiac.netlify.app'
+      const orderOn = async (origin: string, deployContext: string) => {
+        createSession.mockClear()
+        createSession.mockResolvedValue({ url: 'https://checkout.stripe.com/c/pay/cs_test_123' })
+        const req = new Request(`${origin}/api/create-checkout`, post(validReading))
+        await createCheckout(req, { deploy: { context: deployContext } } as Context)
+        return createSession.mock.calls[0]![0]
+      }
+
+      it.each(['deploy-preview', 'branch-deploy'])('%s: back to the preview itself', async (deployContext) => {
+        const params = await orderOn(PREVIEW, deployContext)
+        expect(params.success_url).toBe(`${PREVIEW}/report/download?session_id={CHECKOUT_SESSION_ID}`)
+        expect(params.cancel_url).toBe(`${PREVIEW}/reading`)
+      })
+
+      it('production: always the live address, whatever host the request came in on', async () => {
+        const params = await orderOn('https://wuxingzodiac.netlify.app', 'production')
+        expect(params.success_url).toBe('https://wuxingzodiac.me/report/download?session_id={CHECKOUT_SESSION_ID}')
+        expect(params.cancel_url).toBe('https://wuxingzodiac.me/reading')
+      })
+    })
+
     it('keeps a plain delivery note above the pay button, without policy wording', async () => {
       createSession.mockResolvedValue({ url: 'https://checkout.stripe.com/c/pay/cs_test_123' })
 

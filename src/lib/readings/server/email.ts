@@ -93,7 +93,7 @@ export async function sendReadingEmail(to: string, ctx: ReadingContext, pdf: Buf
     <p style="margin:0 0 4px;font-size:12px;letter-spacing:2px;text-transform:uppercase;color:#737373">Wu Xing Zodiac</p>
     <h1 style="margin:0 0 16px;font-size:22px">${esc(input.isGift ? `A gift reading for ${recipient}` : `Your ${label}`)}</h1>
     <p style="margin:0 0 12px;font-size:15px;line-height:1.5">${esc(intro)}</p>
-    ${input.isGift && input.giftMessage ? `<p style="margin:0 0 12px;padding:12px 16px;background:#fafafa;border-left:3px solid #a3a3a3;font-style:italic">${escMultiline(input.giftMessage)}</p>` : ''}
+    ${input.isGift && input.giftMessage ? `<p style="margin:0 0 12px;padding:12px 16px;background:#fafafa;border-left:3px solid #a3a3a3;font-style:italic;overflow-wrap:anywhere">${escMultiline(input.giftMessage)}</p>` : ''}
     <p style="margin:0 0 12px;font-size:15px;line-height:1.5"><strong>${esc(summary)}</strong></p>
     <p style="margin:0 0 12px;font-size:14px;line-height:1.5;color:#404040">${esc(contents)}</p>
     <p style="margin:16px 0 0;font-size:13px;color:#737373">${esc(keep)}</p>
