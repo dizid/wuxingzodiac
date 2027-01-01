@@ -18,6 +18,8 @@
     X-Content-Type-Options = "nosniff"
     Strict-Transport-Security = "max-age=31536000; includeSubDomains"
     Referrer-Policy = "strict-origin-when-cross-origin"
+    # The site uses none of these browser features
+    Permissions-Policy = "camera=(), microphone=(), geolocation=()"
     # Allowlist reflects the site's actual external resources:
     # Google Fonts (stylesheet + font files), GA4/gtag (script + beacon).
     # Stripe checkout is a full-page redirect (window.location), not an embed,
