@@ -9,6 +9,7 @@ import type { Context } from '@netlify/functions'
 import stripeWebhook from '../functions/stripe-webhook'
 import generateReadingBackground from '../functions/generate-reading-background'
 import { toStripeMetadata, type ReadingInput } from '../../src/lib/readings/types'
+import { signReadingTrigger, TRIGGER_SIGNATURE_HEADER } from '../../src/lib/readings/server/trigger'
 
 const {
   retrieveSession, constructEvent, sqlCalls, generateReading, order, markDelivered, markFailed,
@@ -157,10 +158,13 @@ function webhookRequest() {
   })
 }
 
-function backgroundRequest(sessionId = SESSION) {
+function backgroundRequest(sessionId = SESSION, signature: string | null = signReadingTrigger(sessionId)) {
   return new Request('https://wuxingzodiac.me/.netlify/functions/generate-reading-background', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: {
+      'Content-Type': 'application/json',
+      ...(signature === null ? {} : { [TRIGGER_SIGNATURE_HEADER]: signature }),
+    },
     body: JSON.stringify({ sessionId }),
   })
 }
@@ -255,6 +259,8 @@ describe('generator failure paths', () => {
     expect(generateReading).toHaveBeenCalledTimes(3)
     expect(ownerAlerts()).toHaveLength(1)
     expect(ownerAlerts()[0]).toMatchObject({ to: ['marc@dizid.com'], subject: '[wuxingzodiac] Reading delivery failed' })
+    // The retry command in the alert carries the signature the generator asks for
+    expect(String(ownerAlerts()[0]!.text)).toContain(`${TRIGGER_SIGNATURE_HEADER}: ${signReadingTrigger(SESSION)}`)
   })
 
   it('keeps retrying even when saving the failure itself fails', async () => {
@@ -289,6 +295,18 @@ describe('generator failure paths', () => {
     expect(ownerAlerts()).toHaveLength(1)
     expect(ownerAlerts()[0]!.subject).toBe('[wuxingzodiac] Reading sent, but not marked delivered')
     expect(String(ownerAlerts()[0]!.text)).toContain(`reading_status = 'delivered'`)
+  })
+
+  it.each([
+    ['no signature', null],
+    ['a made-up signature', 'x'.repeat(43)],
+    ['the signature of another order', 'other-order'],
+  ])('refuses a direct call with %s before contacting Stripe (T-1197)', async (_label, signature) => {
+    const sent = signature === 'other-order' ? signReadingTrigger('cs_live_someoneelse1234') : signature
+    await generateReadingBackground(backgroundRequest(SESSION, sent), context)
+    expect(retrieveSession).not.toHaveBeenCalled()
+    expect(generateReading).not.toHaveBeenCalled()
+    expect(order).toMatchObject({ status: 'queued', attempts: 0 })
   })
 
   it('an unpaid or non-reading session never generates anything', async () => {

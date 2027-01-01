@@ -1,4 +1,4 @@
-import type { Context } from "@netlify/functions"
+import type { Config, Context } from "@netlify/functions"
 import 'dotenv/config'
 // Relative import: the `@/` alias only works in Vite, not in the functions bundle
 import { getAllSignSlugs } from '../../src/lib/zodiac-data'
@@ -21,6 +21,14 @@ export default async (req: Request, _context: Context) => {
   if (req.method !== 'POST') {
     return new Response(JSON.stringify({ error: 'Method not allowed' }), {
       status: 405,
+      headers: { 'Content-Type': 'application/json' }
+    })
+  }
+
+  // "/api/newsletter/subscribe/" also reaches this function, but outside the rate limit
+  if (new URL(req.url).pathname.endsWith('/')) {
+    return new Response(JSON.stringify({ error: 'Not found' }), {
+      status: 404,
       headers: { 'Content-Type': 'application/json' }
     })
   }
@@ -140,4 +148,10 @@ export default async (req: Request, _context: Context) => {
   }
 }
 
-export const config = { path: "/api/newsletter/subscribe" }
+// Every signup makes Buttondown email the given address, so one visitor can't send
+// those without limit. Netlify only enforces rate limits while at most 2 functions
+// have one (this and create-checkout.ts). Keep these literals: Netlify reads them at build time.
+export const config: Config = {
+  path: "/api/newsletter/subscribe",
+  rateLimit: { windowLimit: 5, windowSize: 60, aggregateBy: ["ip", "domain"] },
+}

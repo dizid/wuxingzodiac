@@ -10,6 +10,7 @@ import {
   isCheckoutSessionId,
   MAX_READING_ATTEMPTS,
 } from '../../src/lib/readings/server/orders'
+import { signReadingTrigger, TRIGGER_SIGNATURE_HEADER, verifyReadingTrigger } from '../../src/lib/readings/server/trigger'
 
 // Pause between attempts (transient API/network trouble usually clears quickly)
 const RETRY_DELAY_MS = 30_000
@@ -26,21 +27,19 @@ function sleep(ms: number) {
  * emails the PDF to the buyer. Nothing is stored: inputs come from Stripe
  * metadata, the PDF only exists in memory until it's sent.
  *
- * Triggered by stripe-webhook.ts with { sessionId }. The function is publicly
- * reachable, so it trusts nothing but the session id: payment and reading
- * details are re-read from Stripe, and the order row is claimed atomically
- * (paid, not delivered, not running, under the attempt cap) — Claude spend
- * is bounded per paid order.
+ * Triggered by stripe-webhook.ts and reading-sweeper.ts with { sessionId }. The
+ * URL is public, so a call without their signature (server/trigger.ts) is refused
+ * before anything else happens. Payment and reading details are then re-read from
+ * Stripe, and the order row is claimed atomically (paid, not delivered, not
+ * running, under the attempt cap) — Claude spend is bounded per paid order.
  *
  * Retries happen inside this invocation (Netlify does not reliably retry
  * background functions): up to MAX_READING_ATTEMPTS, 30s apart, each one a
  * fresh atomic claim. After the last failure the owner gets an alert.
  * A run that stops early (Stripe/Neon error, or Netlify killing it) leaves the
  * order queued/generating/failed; reading-sweeper.ts calls this function again.
- * Manual retry after fixing a problem:
- *   UPDATE report_orders SET reading_attempts = 0, reading_status = 'failed' WHERE stripe_session_id = 'cs_live_...';
- *   curl -X POST https://wuxingzodiac.me/.netlify/functions/generate-reading-background \
- *        -H 'Content-Type: application/json' -d '{"sessionId":"cs_live_..."}'
+ * Manual retry after fixing a problem: run the two lines from the "Reading delivery
+ * failed" alert email (an UPDATE that resets the order, and a signed curl call).
  */
 export default async (req: Request, _context: Context) => {
   if (req.method !== 'POST') return
@@ -49,6 +48,10 @@ export default async (req: Request, _context: Context) => {
   const sessionId = body && typeof body === 'object' ? (body as Record<string, unknown>).sessionId : null
   if (!isCheckoutSessionId(sessionId)) {
     console.error('generate-reading: invalid session id')
+    return
+  }
+  if (!verifyReadingTrigger(sessionId, req.headers.get(TRIGGER_SIGNATURE_HEADER))) {
+    console.error('generate-reading: refused a call without a valid signature')
     return
   }
 
@@ -129,7 +132,7 @@ export default async (req: Request, _context: Context) => {
           '',
           'To retry after fixing the cause, reset the order and trigger the generator:',
           `UPDATE report_orders SET reading_attempts = 0, reading_status = 'failed' WHERE stripe_session_id = '${sessionId}';`,
-          `curl -X POST https://wuxingzodiac.me/.netlify/functions/generate-reading-background -H 'Content-Type: application/json' -d '{"sessionId":"${sessionId}"}'`,
+          `curl -X POST https://wuxingzodiac.me/.netlify/functions/generate-reading-background -H 'Content-Type: application/json' -H '${TRIGGER_SIGNATURE_HEADER}: ${signReadingTrigger(sessionId)}' -d '{"sessionId":"${sessionId}"}'`,
         ].join('\n'),
       )
       return

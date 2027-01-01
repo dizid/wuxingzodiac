@@ -2,6 +2,7 @@ import type { Context } from "@netlify/functions"
 import Stripe from 'stripe'
 import { neon } from '@neondatabase/serverless'
 import { getProductLabel, READING_PRODUCT } from '../../src/lib/readings/types'
+import { startReadingGenerator } from '../../src/lib/readings/server/trigger'
 
 // Events that can complete a purchase. async_payment_succeeded only fires for
 // delayed payment methods (e.g. SEPA debit), where "completed" arrives unpaid.
@@ -64,12 +65,7 @@ function constructStripeEvent(stripe: Stripe, body: string, signature: string): 
  * Throws if the background function can't be reached, so Stripe retries the webhook.
  */
 async function triggerReading(sessionId: string, origin: string) {
-  // Background functions respond 202 immediately and run for up to 15 minutes
-  const res = await fetch(`${origin}/.netlify/functions/generate-reading-background`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ sessionId }),
-  })
+  const res = await startReadingGenerator(origin, sessionId)
   if (!res.ok) {
     throw new Error(`Background generator returned ${res.status}`)
   }
