@@ -1,6 +1,6 @@
 import { useHead } from '@unhead/vue'
 import type { SignProfile, CompatibilityResult, EnhancedCompatibilityResult } from '@/types'
-import { clampDescription } from '@/lib/meta-description'
+import { clampDescription, withSiteName } from '@/lib/meta-description'
 import { DEFAULT_OG_IMAGE } from '@/composables/useSignSeo'
 
 const SITE_NAME = 'Wu Xing Zodiac'
@@ -51,9 +51,9 @@ function buildTitle(
   matchLabel?: string,
 ): string {
   if (matchLabel) {
-    return `${first.name} & ${second.name}: ${matchLabel} | ${SITE_NAME}`
+    return withSiteName(`${first.name} & ${second.name}: ${matchLabel}`)
   }
-  return `${first.name} & ${second.name} Compatibility: ${result.score}% | ${SITE_NAME}`
+  return withSiteName(`${first.name} & ${second.name} Compatibility: ${result.score}%`)
 }
 
 /**

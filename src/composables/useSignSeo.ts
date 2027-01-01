@@ -1,4 +1,4 @@
-import { clampDescription } from '@/lib/meta-description'
+import { clampDescription, withSiteName } from '@/lib/meta-description'
 import { useHead } from '@unhead/vue'
 import { computed, toValue, type MaybeRefOrGetter, type Ref } from 'vue'
 import type { SignProfile, SignContentV2 } from '@/types'
@@ -75,7 +75,7 @@ function buildSignGraph(
  * Sets meta tags, OG tags, Twitter card, canonical URL, and JSON-LD.
  */
 export function useSignSeo(profile: SignProfile, content?: SignContentV2 | null) {
-  const title = `${profile.name} Chinese Zodiac: Personality, Compatibility & More | ${SITE_NAME}`
+  const title = withSiteName(`${profile.name} Chinese Zodiac: Personality, Compatibility & More`)
   const description = clampDescription(content?.personality?.body
     ? `${profile.name} — ${profile.tagline}. ${content.personality.body}`
     : `${profile.name} — ${profile.tagline}. Discover the personality, compatibility, career paths, and lucky traits of the ${profile.element} ${profile.animal} in Chinese astrology.`)
@@ -125,7 +125,7 @@ export function usePageSeo(
   path: MaybeRefOrGetter<string>,
 ) {
   useHead(computed(() => {
-    const fullTitle = `${toValue(title)} | ${SITE_NAME}`
+    const fullTitle = withSiteName(toValue(title))
     const descriptionText = clampDescription(toValue(description))
     const url = `${SITE_URL}${toValue(path)}`
 
@@ -164,7 +164,7 @@ export function useSignSeoReactive(
     const profile = profileRef.value
     if (!profile) return {}
     const content = contentRef.value
-    const title = `${profile.name} Chinese Zodiac: Personality, Compatibility & More | ${SITE_NAME}`
+    const title = withSiteName(`${profile.name} Chinese Zodiac: Personality, Compatibility & More`)
     const description = clampDescription(content?.personality?.body
       ? `${profile.name} — ${profile.tagline}. ${content.personality.body}`
       : `${profile.name} — ${profile.tagline}. Discover the personality, compatibility, career paths, and lucky traits of the ${profile.element} ${profile.animal} in Chinese astrology.`)
