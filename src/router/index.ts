@@ -86,6 +86,12 @@ export const routes: RouteRecordRaw[] = [
     component: () => import('@/pages/ReadingPage.vue'),
   },
   {
+    // The Compatibility Reading for two people (T-1058)
+    path: '/reading/compatibility',
+    name: 'reading-compatibility',
+    component: () => import('@/pages/CompatibilityReadingPage.vue'),
+  },
+  {
     path: '/blog',
     name: 'blog',
     component: () => import('@/pages/BlogPage.vue'),

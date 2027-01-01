@@ -135,7 +135,7 @@ function describeAnimalRelationGeneric(yearAnimal: ZodiacAnimal, personAnimal: Z
   return `Neutral — your animal has no traditional clash or alliance with the ${year}; the element relationship sets the tone`
 }
 
-function describeElementRelation(yearElement: ZodiacElement, personElement: ZodiacElement): string {
+export function describeElementRelation(yearElement: ZodiacElement, personElement: ZodiacElement): string {
   const year = ELEMENT_LABELS[yearElement]
   const person = ELEMENT_LABELS[personElement]
 

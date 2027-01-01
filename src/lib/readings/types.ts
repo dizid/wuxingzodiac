@@ -19,7 +19,8 @@ export interface ReadingTypeConfig {
 
 export const READING_TYPES: Record<ReadingType, ReadingTypeConfig> = {
   personal: { type: 'personal', label: 'Personal Reading', people: 1, available: true },
-  relationship: { type: 'relationship', label: 'Relationship Reading', people: 2, available: false },
+  // On sale only where COMPATIBILITY_READING_LIVE=true and STRIPE_COMPATIBILITY_PRICE_ID are set (create-checkout.ts)
+  relationship: { type: 'relationship', label: 'Compatibility Reading', people: 2, available: true },
   'year-2027': { type: 'year-2027', label: '2027 Year Ahead Reading', people: 1, available: false },
   child: { type: 'child', label: 'Child Reading', people: 1, available: false },
 }

@@ -7,6 +7,7 @@ import CompatibilityScoreGauges from '@/components/compatibility/CompatibilitySc
 import FrictionAnalysis from '@/components/compatibility/FrictionAnalysis.vue'
 import RemedySection from '@/components/compatibility/RemedySection.vue'
 import type { SignProfile, EnhancedCompatibilityResult } from '@/types'
+import { COMPATIBILITY_READING_LIVE, COMPATIBILITY_READING_PATH, COMPATIBILITY_READING_PRICE, COMPATIBILITY_READING_PAGE_COUNT } from '@/lib/reading-offer'
 
 const props = defineProps<{
   profileA: SignProfile
@@ -144,6 +145,22 @@ const shareDescription = computed(() => {
         <div class="font-display text-lg font-semibold text-ash-100">{{ profileB.name }}</div>
         <div class="text-ash-450 text-sm mt-1">{{ profileB.tagline }}</div>
         <div class="text-ash-400 text-sm mt-3">View Profile &rarr;</div>
+      </RouterLink>
+    </div>
+
+    <!-- The paid Compatibility Reading (T-1058): only where it's switched on (COMPATIBILITY_READING_LIVE) -->
+    <div v-if="COMPATIBILITY_READING_LIVE" class="glass rounded-2xl p-6 text-center">
+      <h2 class="font-display text-lg font-semibold text-ash-100 mb-2">The full reading for the two of you</h2>
+      <p class="text-ash-300 text-sm max-w-lg mx-auto mb-4">
+        A {{ COMPATIBILITY_READING_PAGE_COUNT }}-page PDF written to both of you by name: love, communication,
+        conflict and making up, money and work, your year together and 5 things to do together.
+        {{ COMPATIBILITY_READING_PRICE }}, by email.
+      </p>
+      <RouterLink
+        :to="{ path: COMPATIBILITY_READING_PATH, query: { a: profileA.slug, b: profileB.slug } }"
+        class="btn-element inline-block px-6 py-3"
+      >
+        Get your Compatibility Reading &mdash; {{ COMPATIBILITY_READING_PRICE }}
       </RouterLink>
     </div>
 

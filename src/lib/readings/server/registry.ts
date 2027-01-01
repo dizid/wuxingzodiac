@@ -16,6 +16,13 @@ import {
   parsePersonalContent,
 } from './prompts/personal'
 import { renderPersonalHtml } from './templates/personal'
+import {
+  buildRelationshipSchema,
+  RELATIONSHIP_SYSTEM_PROMPT,
+  buildRelationshipUserMessage,
+  parseRelationshipContent,
+} from './prompts/relationship'
+import { renderRelationshipHtml } from './templates/relationship'
 
 export interface ReadingDefinition {
   /** Ask Claude for this type's structured content */
@@ -37,6 +44,20 @@ const DEFINITIONS: Partial<Record<ReadingType, ReadingDefinition>> = {
         client,
       ),
     renderHtml: (ctx, content) => renderPersonalHtml(ctx, parsePersonalContent(content)),
+  },
+  // Compatibility Reading for two people (T-1058)
+  relationship: {
+    generateContent: (ctx, client) =>
+      generateStructured(
+        {
+          system: RELATIONSHIP_SYSTEM_PROMPT,
+          user: buildRelationshipUserMessage(ctx),
+          schema: buildRelationshipSchema(ctx.year),
+          parse: parseRelationshipContent,
+        },
+        client,
+      ),
+    renderHtml: (ctx, content) => renderRelationshipHtml(ctx, parseRelationshipContent(content)),
   },
 }
 

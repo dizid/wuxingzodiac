@@ -110,6 +110,11 @@ async function checkOrderStatus() {
     const data = await res.json()
     signName.value = data.signName || 'Your Sign'
     productName.value = data.productName || 'Elemental Blueprint'
+    // The Compatibility Reading's checkout returns with ?reading=compatibility (T-1058);
+    // the order row doesn't store the reading type, so the status answer says "Personal Reading"
+    if (route.query.reading === 'compatibility' && data.productName === 'Personal Reading') {
+      productName.value = 'Compatibility Reading'
+    }
     maskedEmail.value = data.email || ''
 
     // Personalized reading still being written — keep polling until it's emailed

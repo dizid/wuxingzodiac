@@ -192,3 +192,65 @@ describe('create-checkout function', () => {
     })
   })
 })
+
+// The Compatibility Reading for two people (T-1058): own price, own switch
+describe('create-checkout: Compatibility Reading', () => {
+  const pair = {
+    readingType: 'relationship',
+    names: ['Anna', 'Ben'],
+    birthDates: ['1990-05-14', '1984-06-12'],
+    email: 'anna@example.com',
+    isGift: false,
+  }
+
+  beforeEach(() => {
+    vi.stubEnv('READING_LIVE', 'true')
+    createSession.mockResolvedValue({ url: 'https://checkout.stripe.com/pay/cs_test_pair' })
+  })
+
+  it('is refused (410) without its own switch, even with a price set', async () => {
+    vi.stubEnv('COMPATIBILITY_READING_LIVE', '')
+    vi.stubEnv('STRIPE_COMPATIBILITY_PRICE_ID', 'price_test_pair')
+    const res = await createCheckout(post(pair), context)
+    expect(res.status).toBe(410)
+    expect(createSession).not.toHaveBeenCalled()
+  })
+
+  it('is refused (410) with the switch on but no price', async () => {
+    vi.stubEnv('COMPATIBILITY_READING_LIVE', 'true')
+    vi.stubEnv('STRIPE_COMPATIBILITY_PRICE_ID', '')
+    const res = await createCheckout(post(pair), context)
+    expect(res.status).toBe(410)
+    expect(createSession).not.toHaveBeenCalled()
+  })
+
+  it('uses its own price, both people in metadata, and its own return pages', async () => {
+    vi.stubEnv('COMPATIBILITY_READING_LIVE', 'true')
+    vi.stubEnv('STRIPE_COMPATIBILITY_PRICE_ID', 'price_test_pair')
+    const res = await createCheckout(post(pair), context)
+    expect(res.status).toBe(200)
+    const args = createSession.mock.calls[0]![0]
+    expect(args.line_items).toEqual([{ price: 'price_test_pair', quantity: 1 }])
+    expect(args.metadata.reading_type).toBe('relationship')
+    expect(JSON.parse(args.metadata.names)).toEqual(['Anna', 'Ben'])
+    expect(JSON.parse(args.metadata.birth_dates)).toEqual(['1990-05-14', '1984-06-12'])
+    expect(args.success_url).toContain('&reading=compatibility')
+    expect(args.cancel_url).toBe('https://wuxingzodiac.me/reading/compatibility')
+    expect(args.custom_text.submit.message).toMatch(/Metal Horse and Wood Rat/)
+    expect(args.custom_text.submit.message).not.toMatch(BANNED_POLICY_COPY)
+  })
+
+  it('needs exactly two people', async () => {
+    vi.stubEnv('COMPATIBILITY_READING_LIVE', 'true')
+    vi.stubEnv('STRIPE_COMPATIBILITY_PRICE_ID', 'price_test_pair')
+    const res = await createCheckout(post({ ...pair, names: ['Anna'], birthDates: ['1990-05-14'] }), context)
+    expect(res.status).toBe(400)
+  })
+
+  it('leaves the personal reading on its own price', async () => {
+    vi.stubEnv('COMPATIBILITY_READING_LIVE', 'true')
+    vi.stubEnv('STRIPE_COMPATIBILITY_PRICE_ID', 'price_test_pair')
+    await createCheckout(post(validReading), context)
+    expect(createSession.mock.calls[0]![0].line_items).toEqual([{ price: 'price_test_dummy', quantity: 1 }])
+  })
+})

@@ -52,22 +52,22 @@ export interface PersonalReadingContent {
 
 // ── JSON schema (structured outputs) ─────────────
 
-function str(description: string) {
+export function str(description: string) {
   return { type: 'string', description }
 }
 
 // minItems: 1 is the only array count structured outputs enforces (0 or 1).
 // Without it the model can return [] (seen in production testing for
 // blindSpots); the exact counts are checked in parsePersonalContent().
-function strArray(description: string) {
+export function strArray(description: string) {
   return { type: 'array', description, minItems: 1, items: { type: 'string' } }
 }
 
-function obj(properties: Record<string, unknown>) {
+export function obj(properties: Record<string, unknown>) {
   return { type: 'object', properties, required: Object.keys(properties), additionalProperties: false }
 }
 
-function pointArray(description: string) {
+export function pointArray(description: string) {
   return {
     type: 'array',
     description,
@@ -152,19 +152,19 @@ function fail(path: string, value?: unknown): never {
   throw new Error(`Invalid reading content at "${path}"${shape}`)
 }
 
-function asObject(value: unknown, path: string): Record<string, unknown> {
+export function asObject(value: unknown, path: string): Record<string, unknown> {
   if (!value || typeof value !== 'object' || Array.isArray(value)) fail(path, value)
   return value as Record<string, unknown>
 }
 
-function readString(source: Record<string, unknown>, key: string, path: string): string {
+export function readString(source: Record<string, unknown>, key: string, path: string): string {
   const value = source[key]
   if (typeof value !== 'string' || !value.trim()) fail(`${path}.${key}`, value)
   return value.trim()
 }
 
 /** Read a string array with at least `min` items; extras beyond `max` are dropped to protect the layout */
-function readStrings(source: Record<string, unknown>, key: string, path: string, min: number, max: number): string[] {
+export function readStrings(source: Record<string, unknown>, key: string, path: string, min: number, max: number): string[] {
   const value = source[key]
   if (!Array.isArray(value)) fail(`${path}.${key}`, value)
   const items = value.filter((item): item is string => typeof item === 'string' && item.trim() !== '').map((s) => s.trim())
@@ -172,7 +172,7 @@ function readStrings(source: Record<string, unknown>, key: string, path: string,
   return items.slice(0, max)
 }
 
-function readPoints(source: Record<string, unknown>, key: string, path: string, min: number, max: number): TitledPoint[] {
+export function readPoints(source: Record<string, unknown>, key: string, path: string, min: number, max: number): TitledPoint[] {
   const value = source[key]
   if (!Array.isArray(value)) fail(`${path}.${key}`, value)
   const points = value.flatMap((item) => {

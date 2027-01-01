@@ -30,7 +30,7 @@ export default defineConfig({
   plugins: [vue(), tailwindcss(), ...(isDev ? [netlify()] : [])],
   // Expose the READING_LIVE feature flag (build-time env var, see src/lib/reading-offer.ts)
   // to client code next to the usual VITE_* vars.
-  envPrefix: ['VITE_', 'READING_LIVE'],
+  envPrefix: ['VITE_', 'READING_LIVE', 'COMPATIBILITY_READING_LIVE'],
   // Build time, so pre-built pages and their first browser render agree on the
   // reading's zodiac year (src/composables/useReadingYear.ts)
   define: {

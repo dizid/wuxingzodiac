@@ -14,7 +14,8 @@ import type {
   MatchCategory,
 } from '@/types'
 
-import { getBridgingElement, ELEMENT_LABELS, GENERATES, DESTROYS as WX_DESTROYS } from '@/lib/wuxing-cycles'
+// Relative path (not @/): the reading engine's server code imports this file in Netlify functions
+import { getBridgingElement, ELEMENT_LABELS, GENERATES, DESTROYS as WX_DESTROYS } from './wuxing-cycles'
 
 // All 12 animals in order
 const ANIMALS: ZodiacAnimal[] = [
