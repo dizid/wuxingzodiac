@@ -5,9 +5,11 @@
 // so the price, page count and URL can't drift apart.
 
 /**
- * Feature flag: set the READING_LIVE env var to "true" (Netlify build env,
- * then redeploy) to sell the reading on /reading. Unset or anything else = off:
- * /reading collects launch-notification emails instead.
+ * Feature flag, read at build time: "true" sells the reading on /reading, anything
+ * else = off: /reading collects launch-notification emails instead.
+ * `npm run build` uses "true" when READING_LIVE is not set, so a laptop build can't
+ * take the reading off sale by accident (T-1342). To stop selling, set it to "false"
+ * in Netlify (the create-checkout function reads it there) and redeploy.
  */
 export const READING_LIVE: boolean = import.meta.env.READING_LIVE === 'true'
 
