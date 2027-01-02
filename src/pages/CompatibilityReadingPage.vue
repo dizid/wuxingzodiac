@@ -101,7 +101,7 @@ const insidePages = computed(() => [
       </h1>
       <p class="text-ash-300 text-lg md:text-xl max-w-2xl mx-auto mb-3">
         An {{ COMPATIBILITY_READING_PAGE_COUNT }}-page personalized PDF based on both your birth-year signs and the
-        five elements, written to you both by name. It goes far beyond the free compatibility check.
+        five elements, written to you both by name. It goes far beyond the free pair page.
       </p>
       <p class="text-ash-200 text-lg mb-8">
         <span class="font-semibold">{{ COMPATIBILITY_READING_PRICE }} once</span>

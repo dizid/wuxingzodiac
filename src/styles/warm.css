@@ -104,27 +104,20 @@ body.warm .btn-outline {
   border-radius: 9999px;
 }
 
-/* Second choice next to a .btn-element */
-.btn-outline {
-  display: inline-block;
+/* Second choice next to a .btn-element. Warm pages only: elsewhere these classes do nothing */
+body.warm .btn-outline {
   padding: 0.75rem 1.5rem;
   border: 2px solid var(--color-ash-600);
-  border-radius: 0.75rem;
+  background: #fffdf9;
+  text-align: center;
   color: var(--color-ash-200);
   font-weight: 600;
   transition: border-color 0.2s ease, background-color 0.2s ease;
 }
 
-.btn-outline:hover {
+body.warm .btn-outline:hover {
   border-color: var(--color-ash-400);
   color: var(--color-ash-100);
-}
-
-body.warm .btn-outline {
-  background: #fffdf9;
-}
-
-body.warm .btn-outline:hover {
   background: #fff3e0;
 }
 
@@ -175,6 +168,6 @@ body.warm main:focus-visible {
   text-decoration-color: currentColor;
 }
 
-.btn-small {
+body.warm .btn-small {
   padding: 0.5rem 1.25rem;
 }

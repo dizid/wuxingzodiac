@@ -34,16 +34,16 @@ const freeItems = [
   'Every guide on the blog',
 ]
 
+// Each card only while its own reading is on sale
 const paidCards = computed(() => [
-  {
+  ...(READING_LIVE ? [{
     id: 'personal' as const,
     title: 'Personal Reading',
     price: READING_PRICE,
     text: `An ${READING_PAGE_COUNT}-page PDF about your sign, written to you by name. Also nice as a gift.`,
     to: READING_PATH,
     placement: props.placement,
-  },
-  // Only where the reading for two is switched on
+  }] : []),
   ...(COMPATIBILITY_READING_LIVE ? [{
     id: 'compatibility' as const,
     title: 'Compatibility Reading',
@@ -57,7 +57,7 @@ const paidCards = computed(() => [
 const paySteps = [
   { art: 'details' as const, title: 'Fill in a short form', text: `First name, birth date and your email.${COMPATIBILITY_READING_LIVE ? ' For a reading for two: both names and dates.' : ''}` },
   { art: 'pay' as const, title: 'Pay once', text: 'On Stripe’s secure checkout page. No subscription, no account.' },
-  { art: 'inbox' as const, title: 'Check your inbox', text: 'Your PDF comes by email, usually within a few minutes.' },
+  { art: 'inbox' as const, title: 'Check your inbox', text: 'Your PDF comes to you by email.' },
 ]
 </script>
 
@@ -70,7 +70,7 @@ const paySteps = [
       Most of this site is free. You only pay if you&rsquo;d like a reading written for you.
     </p>
 
-    <div class="grid gap-5" :class="paidCards.length > 1 ? 'md:grid-cols-3' : 'md:grid-cols-2'">
+    <div class="grid gap-5" :class="['max-w-md mx-auto', 'md:grid-cols-2', 'md:grid-cols-3'][paidCards.length]">
       <!-- Free -->
       <div class="offer-free rounded-3xl p-6 flex flex-col">
         <h3 class="font-display text-xl font-bold text-ash-100">Free</h3>
@@ -112,7 +112,7 @@ const paySteps = [
     </div>
 
     <!-- How you pay: only while there is something to buy -->
-    <div v-if="READING_LIVE" class="offer-pay rounded-3xl p-6 md:p-8 mt-5">
+    <div v-if="paidCards.length" class="offer-pay rounded-3xl p-6 md:p-8 mt-5">
       <h3 class="font-display text-2xl font-bold text-center text-ash-100 mb-6">How you pay</h3>
       <ol class="grid gap-6 sm:grid-cols-3">
         <li v-for="step in paySteps" :key="step.title" class="flex sm:flex-col items-center sm:text-center gap-4 sm:gap-2">
