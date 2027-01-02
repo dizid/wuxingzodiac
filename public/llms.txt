@@ -4,6 +4,7 @@
 
 ## Free tools and reference pages
 - [Sign calculator](https://wuxingzodiac.me/calculator): enter a birth date and get your element-animal sign. It accounts for the Lunar New Year, so people born in January or February get the right year.
+- [2027 Fire Goat card](https://wuxingzodiac.me/fire-goat-card): free picture with your sign and its traditional tie with the Goat, to save or share. Made in the browser; no sign-up.
 - [All 60 signs](https://wuxingzodiac.me/zodiac): one profile per combination, e.g. [Fire Horse](https://wuxingzodiac.me/zodiac/fire-horse), [Metal Horse](https://wuxingzodiac.me/zodiac/metal-horse), [Water Rabbit](https://wuxingzodiac.me/zodiac/water-rabbit). URL pattern: /zodiac/<element>-<animal>.
 - The 12 animals: /zodiac/animal/<animal>, e.g. [Horse](https://wuxingzodiac.me/zodiac/animal/horse).
 - The 5 elements: /zodiac/element/<element>, e.g. [Fire](https://wuxingzodiac.me/zodiac/element/fire).

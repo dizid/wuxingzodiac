@@ -92,6 +92,12 @@ export const routes: RouteRecordRaw[] = [
     component: () => import('@/pages/CompatibilityReadingPage.vue'),
   },
   {
+    // Free 2027 Fire Goat share card (T-1275)
+    path: '/fire-goat-card',
+    name: 'fire-goat-card',
+    component: () => import('@/pages/FireGoatCardPage.vue'),
+  },
+  {
     path: '/blog',
     name: 'blog',
     component: () => import('@/pages/BlogPage.vue'),
