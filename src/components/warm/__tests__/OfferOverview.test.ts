@@ -35,6 +35,7 @@ describe('OfferOverview', () => {
     const { links, text } = await mountOffer('true', '')
     expect(links).toEqual(['/calculator', '/reading'])
     expect(text).not.toContain('$14.90')
+    expect(text).not.toContain('reading for two')
   })
 
   it('says nothing about paying while nothing is on sale', async () => {

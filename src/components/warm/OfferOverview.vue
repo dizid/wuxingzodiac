@@ -55,7 +55,7 @@ const paidCards = computed(() => [
 ])
 
 const paySteps = [
-  { art: 'details' as const, title: 'Fill in a short form', text: 'First name, birth date and your email. For a reading for two: both names and dates.' },
+  { art: 'details' as const, title: 'Fill in a short form', text: `First name, birth date and your email.${COMPATIBILITY_READING_LIVE ? ' For a reading for two: both names and dates.' : ''}` },
   { art: 'pay' as const, title: 'Pay once', text: 'On Stripe’s secure checkout page. No subscription, no account.' },
   { art: 'inbox' as const, title: 'Check your inbox', text: 'Your PDF comes by email, usually within a few minutes.' },
 ]
