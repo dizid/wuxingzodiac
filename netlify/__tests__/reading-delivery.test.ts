@@ -210,6 +210,16 @@ describe('paid reading: checkout → webhook → generator → email', () => {
     expect(backgroundRuns).toHaveLength(0)
   })
 
+  it('the purchase event for Google Analytics never holds the session id (T-1197)', async () => {
+    vi.stubEnv('GA4_API_SECRET', 'ga_test_dummy')
+    await stripeWebhook(webhookRequest(), context)
+    await Promise.all(backgroundRuns)
+    const call = vi.mocked(fetch).mock.calls.find(([url]) => String(url).startsWith('https://www.google-analytics.com/mp/collect'))
+    const body = String(call?.[1]?.body)
+    expect(JSON.parse(body).events[0]).toMatchObject({ name: 'purchase', params: { transaction_id: expect.stringMatching(/^[0-9a-f]{32}$/) } })
+    expect(body).not.toContain(SESSION)
+  })
+
   it('a Stripe retry of the same webhook does not send a second reading', async () => {
     await stripeWebhook(webhookRequest(), context)
     await Promise.all(backgroundRuns)

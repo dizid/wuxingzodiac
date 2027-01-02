@@ -1,6 +1,7 @@
 import type { Context } from "@netlify/functions"
 import Stripe from 'stripe'
 import { neon } from '@neondatabase/serverless'
+import { createHash } from 'node:crypto'
 import { getProductLabel, READING_PRODUCT } from '../../src/lib/readings/types'
 import { startReadingGenerator } from '../../src/lib/readings/server/trigger'
 
@@ -165,17 +166,19 @@ export default async (req: Request, _context: Context) => {
 
     // Fire GA4 purchase event via Measurement Protocol (server-side)
     if (process.env.GA4_API_SECRET) {
+      // The session id opens the buyer's order status, so Google gets a one-way hash of it
+      const orderReference = createHash('sha256').update(session.id).digest('hex').slice(0, 32)
       try {
         await fetch(
           `https://www.google-analytics.com/mp/collect?measurement_id=G-5M7CY55LL8&api_secret=${process.env.GA4_API_SECRET}`,
           {
             method: 'POST',
             body: JSON.stringify({
-              client_id: session.client_reference_id || session.id,
+              client_id: session.client_reference_id || orderReference,
               events: [{
                 name: 'purchase',
                 params: {
-                  transaction_id: session.id,
+                  transaction_id: orderReference,
                   value: amountCents / 100,
                   currency,
                   items: [{
