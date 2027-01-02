@@ -68,7 +68,7 @@ test.describe('Calculator → Result → Profile flow', () => {
 
     // "Welcome back" personalized section should be visible
     await expect(page.locator('text=Welcome back')).toBeVisible()
-    await expect(page.locator('text=Metal Horse')).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Metal Horse' })).toBeVisible()
   })
 
   test('3. Calculator result → Click "Check Compatibility" → Compatibility page with sign pre-filled', async ({ page }) => {
