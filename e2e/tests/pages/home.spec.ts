@@ -17,10 +17,10 @@ test.describe('HomePage', () => {
   })
 
   // ── 1. Hero branding ──────────────────────────────────────────────────────
-  test('hero section renders with the headline (T-0895)', async ({ page }) => {
+  test('hero section renders with the headline (T-1269)', async ({ page }) => {
     const h1 = page.locator('h1').first()
     await expect(h1).toBeVisible()
-    await expect(h1).toContainText('Find your sign. Then get the full reading.')
+    await expect(h1).toContainText('Which Chinese zodiac sign are you?')
   })
 
   // ── 2. CTA buttons ───────────────────────────────────────────────────────
@@ -89,10 +89,10 @@ test.describe('HomePage', () => {
     const section = page.locator('section', { hasText: 'How It Works' })
     await expect(section).toBeVisible()
 
-    // Three numbered step cards
-    await expect(section.locator('text=Enter Your Birthdate')).toBeVisible()
-    await expect(section.locator('text=Discover Your Element')).toBeVisible()
-    await expect(section.locator('text=Read Your Complete Profile')).toBeVisible()
+    // Three step cards
+    await expect(section.locator('text=Tell us your birthday')).toBeVisible()
+    await expect(section.locator('text=Meet your sign')).toBeVisible()
+    await expect(section.locator('text=Read all about it')).toBeVisible()
   })
 
   // ── 8. Personalized welcome hidden initially ──────────────────────────────

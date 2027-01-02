@@ -13,7 +13,10 @@ import '@fontsource/inter/400.css'
 import '@fontsource/inter/500.css'
 import '@fontsource/inter/600.css'
 import '@fontsource/inter/700.css'
+// Friendly headings on the warm pages; the browser only downloads it there
+import '@fontsource/fraunces/latin-600.css'
 import './styles/main.css'
+import './styles/warm.css'
 
 // Hydrate (reuse the prerendered HTML) instead of vite-ssg's default of throwing it away
 // and rendering every page a second time in the browser (headline and images re-paint

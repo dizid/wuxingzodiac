@@ -6,6 +6,9 @@ import { computed, ref, nextTick, onMounted, defineAsyncComponent, type Componen
 import { RouterLink } from 'vue-router'
 import { useHead } from '@unhead/vue'
 import NewsletterForm from '@/components/ui/NewsletterForm.vue'
+import ReadingArt from '@/components/warm/ReadingArt.vue'
+import OfferOverview from '@/components/warm/OfferOverview.vue'
+import { useWarmTheme } from '@/composables/useWarmTheme'
 import { usePageSeo } from '@/composables/useSignSeo'
 import { useAnalytics } from '@/composables/useAnalytics'
 import { useReadingYear } from '@/composables/useReadingYear'
@@ -26,6 +29,8 @@ const pageDescription = `An ${READING_PAGE_COUNT}-page personalized PDF based on
 // (DeepSeek T-1004 meta pair 1, fact-checked); was "WuXing Personal Reading".
 // The description already matches the facts (by email, not "instant download").
 usePageSeo(`Personal Five-Elements PDF — ${READING_PRICE} One-Time`, pageDescription, '/reading')
+
+useWarmTheme()
 
 const { trackEvent } = useAnalytics()
 
@@ -120,26 +125,27 @@ const faqs = computed(() => [
 <template>
   <div class="min-h-screen">
     <!-- Hero + main action -->
-    <section class="px-4 pt-16 pb-12 md:pt-24 text-center">
+    <section class="px-4 pt-8 pb-10 md:pt-12 text-center">
+      <ReadingArt class="w-72 md:w-96 h-auto mx-auto mb-5" />
       <p class="text-ash-400 text-xs font-semibold uppercase tracking-widest mb-3">
         WuXing Personal Reading
       </p>
-      <h1 class="multi-element-text font-display text-4xl md:text-6xl font-bold mb-5">
+      <h1 class="font-display text-4xl md:text-6xl font-bold text-ash-100 mb-5">
         Your personal WuXing reading
       </h1>
       <p class="text-ash-300 text-lg md:text-xl max-w-2xl mx-auto mb-3">
         An {{ READING_PAGE_COUNT }}-page personalized PDF based on your birth-year sign and the five elements,
-        written to you by name.
+        written to you by name. A quiet moment for yourself, or a gift for someone you care about.
       </p>
       <p class="text-ash-200 text-lg mb-8">
-        <span class="font-semibold">{{ READING_PRICE }}</span>
-        <span class="text-ash-400"> &middot; delivered by email</span>
+        <span class="font-semibold">{{ READING_PRICE }} once</span>
+        <span class="text-ash-300"> &middot; delivered by email</span>
       </p>
 
       <div id="reading-action" ref="actionSection" class="max-w-xl mx-auto">
         <!-- Selling: the button opens the order form -->
         <template v-if="orderForm">
-          <div v-if="showIntakeForm" class="glass rounded-2xl p-6 md:p-8">
+          <div v-if="showIntakeForm" class="glass rounded-3xl p-6 md:p-8">
             <component :is="orderForm" reading-type="personal" />
           </div>
           <form v-else :action="READING_PATH" method="get">
@@ -180,7 +186,7 @@ const faqs = computed(() => [
 
     <!-- Sample pages: swipe on mobile, three columns from sm up -->
     <section class="px-4 py-10 max-w-5xl mx-auto">
-      <h2 class="font-display text-2xl md:text-3xl font-bold text-center text-ash-100 mb-2">
+      <h2 class="font-display text-3xl md:text-4xl font-bold text-center text-ash-100 mb-2">
         A look inside
       </h2>
       <p class="text-ash-400 text-sm text-center mb-8">
@@ -226,10 +232,10 @@ const faqs = computed(() => [
 
     <!-- What's inside -->
     <section class="px-4 py-10 max-w-3xl mx-auto">
-      <h2 class="font-display text-2xl md:text-3xl font-bold text-center text-ash-100 mb-8">
+      <h2 class="font-display text-3xl md:text-4xl font-bold text-center text-ash-100 mb-8">
         What&rsquo;s inside
       </h2>
-      <ol class="glass rounded-2xl p-6 md:p-8 space-y-4">
+      <ol class="glass rounded-3xl p-6 md:p-8 space-y-4">
         <li
           v-for="(page, index) in insidePages"
           :key="page.title"
@@ -238,31 +244,36 @@ const faqs = computed(() => [
           <span class="font-display font-bold text-ash-400 w-6 shrink-0 text-right">{{ index + 1 }}</span>
           <div>
             <p class="text-ash-100 font-semibold">{{ page.title }}</p>
-            <p class="text-ash-400 text-sm">{{ page.detail }}</p>
+            <p class="text-ash-300">{{ page.detail }}</p>
           </div>
         </li>
       </ol>
     </section>
 
+    <!-- Free, paid, how you pay -->
+    <OfferOverview placement="reading_page" current="personal" />
+
     <!-- FAQ -->
     <section class="px-4 py-10 max-w-3xl mx-auto">
-      <h2 class="font-display text-2xl md:text-3xl font-bold text-center text-ash-100 mb-8">
-        Questions
+      <h2 class="font-display text-3xl md:text-4xl font-bold text-center text-ash-100 mb-8">
+        Good to know
       </h2>
       <div class="space-y-4">
         <div
           v-for="faq in faqs"
           :key="faq.question"
-          class="glass rounded-xl p-6"
+          class="glass rounded-3xl p-6"
         >
           <h3 class="font-display font-bold text-ash-100 text-lg mb-2">{{ faq.question }}</h3>
-          <p class="text-ash-400 text-sm leading-relaxed">{{ faq.answer }}</p>
+          <p class="text-ash-300 leading-relaxed">{{ faq.answer }}</p>
         </div>
       </div>
     </section>
 
     <!-- Repeat the main action + disclaimer -->
     <section class="px-4 pt-6 pb-20 max-w-3xl mx-auto text-center">
+      <h2 class="font-display text-3xl md:text-4xl font-bold text-ash-100 mb-3">Ready when you are</h2>
+      <p class="text-ash-300 mb-6">Want to look around first? The sign calculator and all 60 profiles are free.</p>
       <button
         class="btn-element text-lg px-8 py-3"
         @click="goToMainAction"

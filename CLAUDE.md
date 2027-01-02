@@ -170,6 +170,8 @@ Each sign page must link to:
 - Sign content loaded via `import.meta.glob` for proper Vite chunk splitting
 - Do NOT use Neon Netlify extension — use manual `DATABASE_URL` env var
 
+- **Warm theme (T-1269):** only home, `/reading` and `/reading/compatibility` call `useWarmTheme()` (sets `class="warm"` on `<body>`); colours in `src/styles/warm.css`, drawings in `src/components/warm/`. All other pages stay dark.
+
 ## Deployment
 
 - **Domain:** https://wuxingzodiac.me (Netlify DNS zone `6993c75e0d1a62592643d6ce`)
