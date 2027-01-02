@@ -8,6 +8,7 @@ const exploreLinks = [
   { label: 'Compatibility', to: '/compatibility' },
   { label: 'Reading', to: '/reading' },
   { label: 'Calculator', to: '/calculator' },
+  { label: 'Daily Fortune', to: '/daily-fortune' },
   { label: 'Blog', to: '/blog' },
 ]
 

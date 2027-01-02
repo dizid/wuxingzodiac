@@ -92,6 +92,12 @@ export const routes: RouteRecordRaw[] = [
     component: () => import('@/pages/CompatibilityReadingPage.vue'),
   },
   {
+    // Free daily fortune picture and video for social (T-1284)
+    path: '/daily-fortune',
+    name: 'daily-fortune',
+    component: () => import('@/pages/DailyFortunePage.vue'),
+  },
+  {
     path: '/blog',
     name: 'blog',
     component: () => import('@/pages/BlogPage.vue'),
