@@ -16,7 +16,7 @@ usePageSeo(
       <h1 class="font-display text-4xl md:text-5xl font-bold text-ash-100 mb-4">
         Terms of Service
       </h1>
-      <p class="text-ash-450 mb-10">Last updated: October 21, 2026</p>
+      <p class="text-ash-450 mb-10">Last updated: January 2, 2027</p>
 
       <div class="space-y-8 text-ash-300 leading-relaxed">
         <section>
@@ -41,11 +41,12 @@ usePageSeo(
         <section>
           <h2 class="font-display text-xl font-bold text-ash-100 mb-3">Digital Product Purchases</h2>
           <p class="mb-3">
-            The WuXing Personal Reading is a personalized PDF, delivered by email. By purchasing a reading,
+            The WuXing Personal Reading and the WuXing Compatibility Reading (for two people) are personalized PDFs, delivered by email. By purchasing a reading,
             you agree to the following:
           </p>
           <ul class="list-disc list-inside space-y-2 text-ash-400">
             <li>A personal reading is based on your Chinese zodiac birth-year sign and the five elements (Wu Xing), and written for you using the name you provide. Your birth day and month are only used to place you on the correct side of the Lunar New Year. It is not a full birth chart (BaZi / Four Pillars) analysis.</li>
+            <li>A compatibility reading is based on the birth-year signs of two people and the five elements, and written using both names you provide. Only enter another person's details if they are fine with that. It is not relationship counselling.</li>
             <li>Your reading is emailed to you as a PDF shortly after purchase. Keep the email &mdash; we don't store a copy.</li>
             <li>{{ READING_FIX_PROMISE }}</li>
             <li>Your reading is for personal use only and may not be redistributed, resold, or shared publicly.</li>
