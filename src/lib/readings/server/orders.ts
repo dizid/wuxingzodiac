@@ -52,6 +52,41 @@ export async function claimReadingOrder(sessionId: string): Promise<{ attempt: n
   return row ? { attempt: Number(row.reading_attempts) } : null
 }
 
+/** What the webhook also stores about an order, for a row it could not write itself */
+export interface GiftOrder {
+  sessionId: string
+  paymentIntent: string | null
+  email: string
+  signSlug: string
+  amountCents: number
+  currency: string
+}
+
+/**
+ * Book a paid gift (T-1276): make sure its 'queued' row exists, so reading-sweeper
+ * can send it on its date even if the webhook never stored the order.
+ * Returns true for the first booking only. reading_updated_at is the marker (the
+ * webhook leaves it empty), set in the same statement, so repeated or simultaneous
+ * webhooks can't confirm a gift twice.
+ */
+export async function bookGiftOrder(order: GiftOrder): Promise<boolean> {
+  const rows = await db()`
+    INSERT INTO report_orders (
+      stripe_session_id, stripe_payment_intent, customer_email, sign_slug,
+      amount_cents, currency, status, fulfilled_at, reading_status, reading_updated_at
+    ) VALUES (
+      ${order.sessionId}, ${order.paymentIntent}, ${order.email}, ${order.signSlug},
+      ${order.amountCents}, ${order.currency}, 'paid', NOW(), 'queued', NOW()
+    )
+    ON CONFLICT (stripe_session_id)
+    DO UPDATE SET reading_updated_at = NOW()
+    WHERE report_orders.reading_status = 'queued'
+      AND report_orders.reading_updated_at IS NULL
+    RETURNING id
+  `
+  return rows.length > 0
+}
+
 export async function markReadingDelivered(sessionId: string): Promise<void> {
   await db()`
     UPDATE report_orders

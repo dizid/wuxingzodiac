@@ -16,14 +16,18 @@ import { deliveryTime, MAX_GIFT_DAYS_AHEAD } from '../../src/lib/readings/delive
  *   minutes (webhook not arriving) or is still not delivered after 60 minutes.
  *
  * A gift booked for a later date (T-1276) counts from its delivery time, not
- * from payment: this job is what sends it.
+ * from payment: this job is what sends it. When it is missed for over a day (this
+ * job or a service was down), an hourly check still sends it.
  *
  * Stripe is asked first, so the Neon database is only woken when a reading was
- * paid or due in the last 24 hours.
+ * paid or due in the last 24 hours, plus once an hour while a booked gift's date
+ * is less than GIFT_CATCH_UP_DAYS ago.
  */
 
 /** How far back to look for paid readings */
 const LOOKBACK_HOURS = 24
+/** A booked gift that was missed is still sent up to this long after its date */
+const GIFT_CATCH_UP_DAYS = 14
 /** Retry an unfinished order once it has been untouched this long (the generator treats 'generating' as dead after 16) */
 const RETRY_AFTER_MINUTES = 20
 /** Alert windows are one schedule interval wide, so each order is reported once */
@@ -55,21 +59,34 @@ function dueTime(session: Stripe.Checkout.Session): number {
 }
 
 /**
- * Paid reading checkouts that were paid or due in the last LOOKBACK_HOURS. Looks back far
- * enough to find booked gifts (the Stripe account is shared with other apps).
+ * Paid reading checkouts that were paid or due in the last LOOKBACK_HOURS, and once an hour
+ * also the booked gifts due before that. Looks back far enough to find a gift booked the
+ * maximum time ahead (the Stripe account is shared with other apps).
  */
 async function activePaidReadings(stripe: Stripe, now: number): Promise<Stripe.Checkout.Session[]> {
   const sessions: Stripe.Checkout.Session[] = []
-  const since = Math.floor(now / 1000) - (MAX_GIFT_DAYS_AHEAD + 1) * 24 * 3600
+  const since = Math.floor(now / 1000) - (MAX_GIFT_DAYS_AHEAD + GIFT_CATCH_UP_DAYS + 1) * 24 * 3600
+  const isCatchUpRun = new Date(now).getUTCMinutes() < SCHEDULE_MINUTES
   for await (const session of stripe.checkout.sessions.list({ created: { gte: since }, status: 'complete', limit: 100 })) {
     if (session.payment_status !== 'paid' || session.metadata?.product !== READING_PRODUCT) continue
     const paidRecently = minutesSince(session.created * 1000, now) < LOOKBACK_HOURS * 60
-    const dueRecently = dueTime(session) <= now && minutesSince(dueTime(session), now) < LOOKBACK_HOURS * 60
+    const dueHours = isCatchUpRun && session.metadata.deliver_on ? GIFT_CATCH_UP_DAYS * 24 : LOOKBACK_HOURS
+    const dueRecently = dueTime(session) <= now && minutesSince(dueTime(session), now) < dueHours * 60
     if (paidRecently || dueRecently) {
       sessions.push(session)
     }
   }
   return sessions
+}
+
+/** Hand an order to the background generator. Never throws: the next sweep tries again. */
+async function startGenerator(siteUrl: string, sessionId: string): Promise<void> {
+  try {
+    const res = await startReadingGenerator(siteUrl, sessionId)
+    if (!res.ok) console.error(`reading-sweeper: generator returned ${res.status} for ${sessionId}`)
+  } catch (error) {
+    console.error(`reading-sweeper: could not reach the generator for ${sessionId}:`, error instanceof Error ? error.message : error)
+  }
 }
 
 export default async (_req: Request, context: Context) => {
@@ -90,6 +107,7 @@ export default async (_req: Request, context: Context) => {
   for (const session of paid) {
     const ageMinutes = minutesSince(session.created * 1000, now)
     const row = rowsById.get(session.id)
+    const dueAt = dueTime(session)
 
     if (!row) {
       if (inAlertWindow(ageMinutes, NO_ORDER_ROW_ALERT_MINUTES)) {
@@ -102,11 +120,14 @@ export default async (_req: Request, context: Context) => {
           ].join('\n'),
         )
       }
+      // The generator stores a gift's missing order row itself, so its date is still kept
+      if (session.metadata?.deliver_on && dueAt <= now && ageMinutes >= NO_ORDER_ROW_ALERT_MINUTES) {
+        await startGenerator(siteUrl, session.id)
+      }
       continue
     }
 
     // A gift booked for later just waits until its date
-    const dueAt = dueTime(session)
     if (row.reading_status === 'delivered' || dueAt > now) continue
     const lateMinutes = minutesSince(dueAt, now)
     // Nothing has tried a booked gift yet on its date: start it without the retry pause
@@ -117,14 +138,7 @@ export default async (_req: Request, context: Context) => {
       Number(row.reading_attempts) < MAX_READING_ATTEMPTS &&
       (giftDue || minutesSince(lastChange, now) >= RETRY_AFTER_MINUTES)
 
-    if (canRetry) {
-      try {
-        const res = await startReadingGenerator(siteUrl, session.id)
-        if (!res.ok) console.error(`reading-sweeper: generator returned ${res.status} for ${session.id}`)
-      } catch (error) {
-        console.error(`reading-sweeper: could not reach the generator for ${session.id}:`, error instanceof Error ? error.message : error)
-      }
-    }
+    if (canRetry) await startGenerator(siteUrl, session.id)
 
     if (inAlertWindow(lateMinutes, NOT_DELIVERED_ALERT_MINUTES)) {
       await sendOwnerAlert(

@@ -8,7 +8,8 @@ import type { Context } from '@netlify/functions'
 import readingSweeper, { config } from '../functions/reading-sweeper'
 import { READING_PRODUCT } from '../../src/lib/readings/types'
 
-const { stripeSessions, orderRows, sqlCalls } = vi.hoisted(() => ({
+const { stripeSessions, orderRows, sqlCalls, listParams } = vi.hoisted(() => ({
+  listParams: [] as Array<{ created: { gte: number } }>,
   stripeSessions: [] as Array<Record<string, unknown>>,
   orderRows: [] as Array<Record<string, unknown>>,
   sqlCalls: [] as string[],
@@ -20,7 +21,7 @@ vi.mock('stripe', () => ({
     return {
       checkout: {
         sessions: {
-          list: () => ({
+          list: (params: { created: { gte: number } }) => (listParams.push(params), {
             async *[Symbol.asyncIterator]() {
               yield* stripeSessions
             },
@@ -78,6 +79,7 @@ beforeEach(() => {
   stripeSessions.length = 0
   orderRows.length = 0
   sqlCalls.length = 0
+  listParams.length = 0
   fetchCalls = []
   vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
     fetchCalls.push({ url, body: JSON.parse(String(init?.body)) })
@@ -184,5 +186,38 @@ describe('reading-sweeper', () => {
     orderRow('cs_live_done0000001', 'failed', 3, 0)
     await readingSweeper(new Request('https://wuxingzodiac.me/'), context)
     expect(alerts()).toHaveLength(1)
+  })
+
+  it('still sends a gift missed for more than a day, also one booked 60 days ahead (T-1562)', async () => {
+    bookedGift('cs_live_missed00001', 63, '2026-12-01') // due 3 days ago
+    orderRow('cs_live_missed00001', 'queued', 0, 63 * 24 * 60)
+    await readingSweeper(new Request('https://wuxingzodiac.me/'), context)
+    expect(generatorCalls()).toHaveLength(1)
+    expect(Number(listParams.at(-1)!.created.gte) * 1000).toBeLessThan(minutesAgo(63 * 24 * 60).getTime())
+  })
+
+  it('checks missed gifts once an hour and drops them after 14 days (T-1562)', async () => {
+    bookedGift('cs_live_missed00002', 30, '2026-12-01')
+    orderRow('cs_live_missed00002', 'queued', 0, 30 * 24 * 60)
+    vi.setSystemTime(NOW + 15 * 60_000)
+    await readingSweeper(new Request('https://wuxingzodiac.me/'), context)
+    vi.setSystemTime(new Date('2026-12-16T12:00:00Z'))
+    await readingSweeper(new Request('https://wuxingzodiac.me/'), context)
+    expect(sqlCalls).toHaveLength(0)
+    expect(fetchCalls).toHaveLength(0)
+  })
+
+  it('a missed gift that was delivered is not sent again (T-1562)', async () => {
+    bookedGift('cs_live_missed00003', 30, '2026-12-01')
+    orderRow('cs_live_missed00003', 'delivered', 1, 3 * 24 * 60)
+    await readingSweeper(new Request('https://wuxingzodiac.me/'), context)
+    expect(fetchCalls).toHaveLength(0)
+  })
+
+  it('starts a due gift without an order row; the generator stores the row (T-1562)', async () => {
+    bookedGift('cs_live_norowgift01', 10, '2026-12-04')
+    await readingSweeper(new Request('https://wuxingzodiac.me/'), context)
+    expect(generatorCalls()).toHaveLength(1)
+    expect(alerts()).toHaveLength(0)
   })
 })
