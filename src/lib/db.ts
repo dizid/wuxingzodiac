@@ -1,3 +1,5 @@
+// Server-only file in the app tsconfig: ask for Node types (process.env) explicitly.
+/// <reference types="node" />
 import { neon } from '@neondatabase/serverless'
 
 export function getDb() {
