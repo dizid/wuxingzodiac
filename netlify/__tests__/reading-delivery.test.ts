@@ -326,3 +326,57 @@ describe('generator failure paths', () => {
     expect(order.attempts).toBe(0)
   })
 })
+
+// Gift booked for a later date (T-1276)
+describe('booked gift', () => {
+  const giftInput: ReadingInput = {
+    ...input,
+    isGift: true,
+    recipientName: 'Anna',
+    deliverOn: '2027-02-14',
+    recipientEmail: 'valentine@example.com',
+  }
+
+  function giftSession(refunded: boolean) {
+    retrieveSession.mockResolvedValue({
+      ...paidSession,
+      metadata: toStripeMetadata(giftInput, 'metal-horse'),
+      payment_intent: { latest_charge: { refunded } },
+    })
+    generateReading.mockResolvedValue({ context: { ...readingContext, input: giftInput }, pdf: PDF })
+  }
+
+  async function runAt(time: string) {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date(time))
+    try {
+      await generateReadingBackground(backgroundRequest(), context)
+    } finally {
+      vi.useRealTimers()
+    }
+  }
+
+  it('before the date: only confirms the booking, nothing is written or claimed', async () => {
+    giftSession(false)
+    await runAt('2027-01-02T12:00:00Z')
+    expect(generateReading).not.toHaveBeenCalled()
+    expect(order.attempts).toBe(0)
+    expect(resendEmails).toHaveLength(1)
+    expect(resendEmails[0]).toMatchObject({ to: [BUYER], subject: 'Your gift is booked for 14 February 2027' })
+  })
+
+  it('on the date: sends to the recipient with a blind copy to the buyer', async () => {
+    giftSession(false)
+    await runAt('2027-02-14T09:05:00Z')
+    expect(order.status).toBe('delivered')
+    expect(resendEmails).toHaveLength(1)
+    expect(resendEmails[0]).toMatchObject({ to: ['valentine@example.com'], bcc: [BUYER] })
+  })
+
+  it('refunded before the date: nothing is sent', async () => {
+    giftSession(true)
+    await runAt('2027-02-14T09:05:00Z')
+    expect(generateReading).not.toHaveBeenCalled()
+    expect(resendEmails).toHaveLength(0)
+  })
+})

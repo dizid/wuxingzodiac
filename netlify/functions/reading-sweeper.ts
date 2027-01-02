@@ -5,6 +5,7 @@ import { READING_PRODUCT } from '../../src/lib/readings/types'
 import { sendOwnerAlert } from '../../src/lib/readings/server/email'
 import { MAX_READING_ATTEMPTS } from '../../src/lib/readings/server/orders'
 import { startReadingGenerator } from '../../src/lib/readings/server/trigger'
+import { deliveryTime, MAX_GIFT_DAYS_AHEAD } from '../../src/lib/readings/delivery'
 
 /**
  * Scheduled every 15 minutes. Makes sure no paid reading is silently stuck:
@@ -14,8 +15,11 @@ import { startReadingGenerator } from '../../src/lib/readings/server/trigger'
  * - the owner gets one alert when a paid reading has no order row after 30
  *   minutes (webhook not arriving) or is still not delivered after 60 minutes.
  *
- * Stripe is asked first, so the Neon database is only woken when there were
- * reading sales in the last 24 hours.
+ * A gift booked for a later date (T-1276) counts from its delivery time, not
+ * from payment: this job is what sends it.
+ *
+ * Stripe is asked first, so the Neon database is only woken when a reading was
+ * paid or due in the last 24 hours.
  */
 
 /** How far back to look for paid readings */
@@ -45,12 +49,23 @@ function inAlertWindow(ageMinutes: number, startMinutes: number): boolean {
   return ageMinutes >= startMinutes && ageMinutes < startMinutes + SCHEDULE_MINUTES
 }
 
-/** Paid personal-reading checkouts from the last LOOKBACK_HOURS (the Stripe account is shared with other apps) */
-async function recentPaidReadings(stripe: Stripe, now: number): Promise<Stripe.Checkout.Session[]> {
+/** When this reading should go out: at payment, or later for a booked gift */
+function dueTime(session: Stripe.Checkout.Session): number {
+  return Math.max(session.created * 1000, deliveryTime(session.metadata?.deliver_on) ?? 0)
+}
+
+/**
+ * Paid reading checkouts that were paid or due in the last LOOKBACK_HOURS. Looks back far
+ * enough to find booked gifts (the Stripe account is shared with other apps).
+ */
+async function activePaidReadings(stripe: Stripe, now: number): Promise<Stripe.Checkout.Session[]> {
   const sessions: Stripe.Checkout.Session[] = []
-  const since = Math.floor(now / 1000) - LOOKBACK_HOURS * 3600
+  const since = Math.floor(now / 1000) - (MAX_GIFT_DAYS_AHEAD + 1) * 24 * 3600
   for await (const session of stripe.checkout.sessions.list({ created: { gte: since }, status: 'complete', limit: 100 })) {
-    if (session.payment_status === 'paid' && session.metadata?.product === READING_PRODUCT) {
+    if (session.payment_status !== 'paid' || session.metadata?.product !== READING_PRODUCT) continue
+    const paidRecently = minutesSince(session.created * 1000, now) < LOOKBACK_HOURS * 60
+    const dueRecently = dueTime(session) <= now && minutesSince(dueTime(session), now) < LOOKBACK_HOURS * 60
+    if (paidRecently || dueRecently) {
       sessions.push(session)
     }
   }
@@ -60,7 +75,7 @@ async function recentPaidReadings(stripe: Stripe, now: number): Promise<Stripe.C
 export default async (_req: Request, context: Context) => {
   const now = Date.now()
   const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!)
-  const paid = await recentPaidReadings(stripe, now)
+  const paid = await activePaidReadings(stripe, now)
   if (!paid.length) return new Response(null, { status: 204 })
 
   const sql = neon(process.env.DATABASE_URL!)
@@ -90,12 +105,17 @@ export default async (_req: Request, context: Context) => {
       continue
     }
 
-    if (row.reading_status === 'delivered') continue
+    // A gift booked for later just waits until its date
+    const dueAt = dueTime(session)
+    if (row.reading_status === 'delivered' || dueAt > now) continue
+    const lateMinutes = minutesSince(dueAt, now)
+    // Nothing has tried a booked gift yet on its date: start it without the retry pause
+    const giftDue = Boolean(session.metadata?.deliver_on) && Number(row.reading_attempts) === 0 && row.reading_status === 'queued'
 
     const lastChange = row.reading_updated_at ? new Date(row.reading_updated_at).getTime() : session.created * 1000
     const canRetry =
       Number(row.reading_attempts) < MAX_READING_ATTEMPTS &&
-      minutesSince(lastChange, now) >= RETRY_AFTER_MINUTES
+      (giftDue || minutesSince(lastChange, now) >= RETRY_AFTER_MINUTES)
 
     if (canRetry) {
       try {
@@ -106,11 +126,11 @@ export default async (_req: Request, context: Context) => {
       }
     }
 
-    if (inAlertWindow(ageMinutes, NOT_DELIVERED_ALERT_MINUTES)) {
+    if (inAlertWindow(lateMinutes, NOT_DELIVERED_ALERT_MINUTES)) {
       await sendOwnerAlert(
         'Paid reading not delivered after 1 hour',
         [
-          `Checkout ${session.id} was paid ${Math.round(ageMinutes)} minutes ago and the reading is still "${row.reading_status ?? 'unknown'}" after ${row.reading_attempts} attempt(s).`,
+          `Checkout ${session.id} was due ${Math.round(lateMinutes)} minutes ago and the reading is still "${row.reading_status ?? 'unknown'}" after ${row.reading_attempts} attempt(s).`,
           canRetry ? 'The sweeper has asked the generator to try again.' : 'No automatic retries are left (or one is still running).',
           `Customer email: ${session.customer_details?.email ?? session.metadata?.email ?? 'unknown'}`,
         ].join('\n'),

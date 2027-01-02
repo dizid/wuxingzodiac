@@ -2,7 +2,7 @@ import type { Context } from "@netlify/functions"
 import Stripe from 'stripe'
 import { fromStripeMetadata, READING_PRODUCT } from '../../src/lib/readings/types'
 import { generateReading } from '../../src/lib/readings/server/engine'
-import { sendReadingEmail, sendOwnerAlert } from '../../src/lib/readings/server/email'
+import { sendReadingEmail, sendGiftBookedEmail, sendOwnerAlert } from '../../src/lib/readings/server/email'
 import {
   claimReadingOrder,
   markReadingDelivered,
@@ -10,6 +10,7 @@ import {
   isCheckoutSessionId,
   MAX_READING_ATTEMPTS,
 } from '../../src/lib/readings/server/orders'
+import { deliveryTime } from '../../src/lib/readings/delivery'
 import { signReadingTrigger, TRIGGER_SIGNATURE_HEADER, verifyReadingTrigger } from '../../src/lib/readings/server/trigger'
 
 // Pause between attempts (transient API/network trouble usually clears quickly)
@@ -60,7 +61,8 @@ export default async (req: Request, _context: Context) => {
   let session: Stripe.Checkout.Session
   try {
     const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!)
-    session = await stripe.checkout.sessions.retrieve(sessionId)
+    // The charge shows whether a gift booked for later was refunded in the meantime
+    session = await stripe.checkout.sessions.retrieve(sessionId, { expand: ['payment_intent.latest_charge'] })
   } catch (error) {
     console.error(`generate-reading: could not load session ${sessionId} from Stripe:`, errorMessage(error))
     return
@@ -79,6 +81,18 @@ export default async (req: Request, _context: Context) => {
   }
 
   const to = session.customer_details?.email || input.email
+
+  // Gift booked for a later date (T-1276): tell the buyer it is booked and stop.
+  // The order stays 'queued'; reading-sweeper calls again once the date is due.
+  const dueAt = deliveryTime(input.deliverOn)
+  if (dueAt !== null && Date.now() < dueAt) {
+    await sendGiftBookedEmail(to, input)
+    return
+  }
+  if (input.deliverOn && isRefunded(session)) {
+    console.log(`generate-reading: ${sessionId} was refunded, the gift is not sent`)
+    return
+  }
 
   // Each loop iteration is one attempt: an atomic claim skips delivered,
   // running and exhausted orders, so concurrent invocations can't double up.
@@ -138,6 +152,13 @@ export default async (req: Request, _context: Context) => {
       return
     }
   }
+}
+
+function isRefunded(session: Stripe.Checkout.Session): boolean {
+  const intent = session.payment_intent
+  if (!intent || typeof intent === 'string') return false
+  const charge = intent.latest_charge
+  return Boolean(charge && typeof charge !== 'string' && charge.refunded)
 }
 
 function errorMessage(error: unknown): string {

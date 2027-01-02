@@ -151,4 +151,38 @@ describe('reading-sweeper', () => {
     expect(alerts()).toHaveLength(1)
     expect(String(alerts()[0]!.body.text)).toContain('cs_live_late0000001')
   })
+
+  // Gift booked for a later date (T-1276): counts from the delivery time, not from payment
+  function bookedGift(id: string, paidDaysAgo: number, deliverOn: string) {
+    paidReading(id, paidDaysAgo * 24 * 60)
+    ;(stripeSessions.at(-1)!.metadata as Record<string, string>).deliver_on = deliverOn
+  }
+
+  it('leaves a gift booked for later alone, without waking the database', async () => {
+    bookedGift('cs_live_future00001', 5, '2026-12-20')
+    const res = await readingSweeper(new Request('https://wuxingzodiac.me/'), context)
+    expect(res.status).toBe(204)
+    expect(sqlCalls).toHaveLength(0)
+    expect(fetchCalls).toHaveLength(0)
+  })
+
+  it('sends a booked gift once its date is due, days after payment', async () => {
+    bookedGift('cs_live_today000001', 30, '2026-12-04') // due 09:00 UTC, now 12:00
+    orderRow('cs_live_today000001', 'queued', 0, 1)
+    await readingSweeper(new Request('https://wuxingzodiac.me/'), context)
+    expect(generatorCalls()).toHaveLength(1)
+    expect(alerts()).toHaveLength(0)
+  })
+
+  it('does not restart a gift already delivered, and alerts when one is an hour late', async () => {
+    vi.setSystemTime(new Date('2026-12-04T10:05:00Z'))
+    bookedGift('cs_live_done0000001', 10, '2026-12-04')
+    orderRow('cs_live_done0000001', 'delivered', 1, 0)
+    await readingSweeper(new Request('https://wuxingzodiac.me/'), context)
+    expect(fetchCalls).toHaveLength(0)
+    orderRows.length = 0
+    orderRow('cs_live_done0000001', 'failed', 3, 0)
+    await readingSweeper(new Request('https://wuxingzodiac.me/'), context)
+    expect(alerts()).toHaveLength(1)
+  })
 })

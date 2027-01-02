@@ -9,6 +9,7 @@
 
 import { READING_TYPES, type ReadingInput } from '../types'
 import type { ReadingContext } from './context'
+import { formatDeliveryDate } from '../delivery'
 import { esc, escMultiline } from './templates/base'
 
 const RESEND_ENDPOINT = 'https://api.resend.com/emails'
@@ -24,6 +25,7 @@ interface ResendAttachment {
 interface ResendEmail {
   from: string
   to: string[]
+  bcc?: string[]
   subject: string
   html: string
   text: string
@@ -59,7 +61,34 @@ export function readingFileName(input: ReadingInput, signSlug: string): string {
   return `wuxing-reading-${fileSlug(input.names[0]!) || 'personal'}-${signSlug}.pdf`
 }
 
-/** Email the finished reading PDF to the buyer. */
+/**
+ * Confirm to the buyer that a gift is booked for a later date. Never throws:
+ * the booking stands without this email.
+ */
+export async function sendGiftBookedEmail(to: string, input: ReadingInput): Promise<void> {
+  const label = READING_TYPES[input.type].label
+  const date = formatDeliveryDate(input.deliverOn!)
+  const recipient = input.recipientEmail ?? 'you, to forward or print'
+  const lines = [
+    `Your gift is booked. The ${label} for ${input.names.join(' & ')} is sent on ${date} to ${recipient}.`,
+    input.recipientEmail ? 'You get a copy at the same moment.' : '',
+    'Wrong date or address? Reply to this email before then and we will change it.',
+  ].filter(Boolean)
+  try {
+    await sendEmail({
+      from: FROM_ADDRESS,
+      to: [to],
+      subject: `Your gift is booked for ${date}`,
+      html: lines.map((line) => `<p style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.5">${esc(line)}</p>`).join(''),
+      text: lines.join('\n\n'),
+      reply_to: process.env.SUPPORT_EMAIL?.trim() || OWNER_EMAIL,
+    })
+  } catch (error) {
+    console.error('Gift booked email failed:', error instanceof Error ? error.message : error)
+  }
+}
+
+/** Email the finished reading PDF to the buyer, or to the person receiving the gift. */
 export async function sendReadingEmail(to: string, ctx: ReadingContext, pdf: Buffer): Promise<void> {
   const { input } = ctx
   const person = ctx.people[0]!
@@ -71,11 +100,18 @@ export async function sendReadingEmail(to: string, ctx: ReadingContext, pdf: Buf
   const who = pair ? `${person.name} & ${pair.name}` : person.name
   const signs = pair ? `${sign.name} + ${pair.sign.name}` : sign.name
 
-  const subject = input.isGift
+  // Sent straight to the person receiving the gift (T-1276); the buyer gets a blind copy
+  const direct = input.recipientEmail
+
+  const subject = direct
+    ? `A gift for ${recipient}: your ${label} — ${signs}`
+    : input.isGift
     ? `Your gift reading for ${recipient} — ${signs}`
     : `${who}, your ${label} is here — ${signs}`
 
-  const intro = input.isGift
+  const intro = direct
+    ? `${recipient}, here is a gift for you: a ${label} for ${who}, attached as a PDF${input.giftMessage ? ', with a message inside' : ''}.`
+    : input.isGift
     ? `The ${label} you ordered for ${recipient} is attached as a PDF. Forward this email or print it — the cover is addressed to ${recipient}${input.giftMessage ? ' and includes your message' : ''}.`
     : `Hi ${who}, your ${label} is attached as a PDF.`
 
@@ -105,7 +141,7 @@ export async function sendReadingEmail(to: string, ctx: ReadingContext, pdf: Buf
 
   const text = [
     intro,
-    input.isGift && input.giftMessage ? `\nYour message: ${input.giftMessage}` : '',
+    input.isGift && input.giftMessage ? `\n${direct ? 'The message' : 'Your message'}: ${input.giftMessage}` : '',
     `\n${summary}`,
     contents,
     `\n${keep}`,
@@ -114,7 +150,8 @@ export async function sendReadingEmail(to: string, ctx: ReadingContext, pdf: Buf
 
   await sendEmail({
     from: FROM_ADDRESS,
-    to: [to],
+    to: [direct ?? to],
+    bcc: direct && direct !== to ? [to] : undefined,
     subject,
     html,
     text,

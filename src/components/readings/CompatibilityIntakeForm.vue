@@ -16,11 +16,14 @@ import {
 } from '@/lib/readings/types'
 import { getSignForBirthDate } from '@/lib/readings/sign'
 import { COMPATIBILITY_READING_PRICE } from '@/lib/reading-offer'
+import { defaultDeliveryDate, deliveryDateRange, validateDeliveryDate } from '@/lib/readings/delivery'
 
 const props = defineProps<{
   /** Sign slugs picked on /compatibility/:a/:b, e.g. 'metal-horse' (hint only) */
   expectedSlugs?: [string, string]
   expectedNames?: [string, string]
+  /** Gift order (T-1276): delivery date, optional message and recipient email */
+  gift?: boolean
 }>()
 
 const { trackEvent } = useAnalytics()
@@ -30,6 +33,11 @@ const people = ref([
   { name: '', birthDate: '' },
 ])
 const email = ref('')
+const deliverOn = ref(defaultDeliveryDate(todayIso()))
+const recipientEmail = ref('')
+const giftMessage = ref('')
+const deliveryRange = { min: todayIso(), max: deliveryDateRange().max }
+const legends = props.gift ? ['Your valentine', 'You'] : ['First person', 'Second person']
 const submitting = ref(false)
 const error = ref('')
 const firstInput = ref<HTMLInputElement | null>(null)
@@ -62,12 +70,22 @@ async function handleSubmit() {
     names: people.value.map((p) => p.name),
     birthDates: people.value.map((p) => p.birthDate),
     email: email.value,
-    isGift: false,
+    isGift: Boolean(props.gift),
+    ...(props.gift && {
+      giftMessage: giftMessage.value,
+      deliverOn: deliverOn.value,
+      recipientEmail: recipientEmail.value,
+    }),
   }
 
   const validation = validateReadingInput(body)
-  if (!validation.ok) {
-    error.value = validation.error
+  const problem = !validation.ok
+    ? validation.error
+    : validation.input.deliverOn
+      ? validateDeliveryDate(validation.input.deliverOn)
+      : props.gift ? 'Pick a delivery date' : null
+  if (!validation.ok || problem) {
+    error.value = problem ?? ''
     return
   }
 
@@ -76,7 +94,7 @@ async function handleSubmit() {
   trackEvent('blueprint_purchase_click', {
     reading_type: 'relationship',
     slug: `${signA!.slug}+${signB!.slug}`,
-    is_gift: false,
+    is_gift: body.isGift,
   })
 
   try {
@@ -105,7 +123,7 @@ async function handleSubmit() {
       class="space-y-3 rounded-xl border border-ash-800 p-4"
     >
       <legend class="px-1 text-sm font-semibold text-ash-200">
-        {{ index === 0 ? 'First person' : 'Second person' }}
+        {{ legends[index] }}
         <span v-if="expectedNames?.[index]" class="font-normal text-ash-450"> &middot; {{ expectedNames[index] }}</span>
       </legend>
       <div>
@@ -115,7 +133,7 @@ async function handleSubmit() {
           :ref="index === 0 ? (el) => { firstInput = el as HTMLInputElement | null } : undefined"
           v-model="person.name"
           type="text"
-          :autocomplete="index === 0 ? 'given-name' : 'off'"
+          :autocomplete="index === (gift ? 1 : 0) ? 'given-name' : 'off'"
           :maxlength="READING_LIMITS.name"
           placeholder="Used throughout the reading"
           required
@@ -157,12 +175,61 @@ async function handleSubmit() {
         type="email"
         autocomplete="email"
         :maxlength="READING_LIMITS.email"
-        placeholder="We'll email the reading here"
+        :placeholder="gift ? 'For your confirmation' : 'We\'ll email the reading here'"
         required
         :disabled="submitting"
         :class="inputClass"
       />
     </div>
+
+    <fieldset v-if="gift" class="space-y-3 rounded-xl border border-ash-800 p-4">
+      <legend class="px-1 text-sm font-semibold text-ash-200">The gift</legend>
+      <div>
+        <label for="gift-date" class="block text-sm font-medium text-ash-200 mb-1.5">Send it on</label>
+        <input
+          id="gift-date"
+          v-model="deliverOn"
+          type="date"
+          :min="deliveryRange.min"
+          :max="deliveryRange.max"
+          required
+          :disabled="submitting"
+          :class="[inputClass, '[color-scheme:dark]']"
+        />
+        <p class="text-xs text-ash-450 mt-1.5">Arrives on that day. Pick today to send it right away.</p>
+      </div>
+      <div>
+        <label for="gift-to" class="block text-sm font-medium text-ash-200 mb-1.5">
+          Their email <span class="font-normal text-ash-450">(optional)</span>
+        </label>
+        <input
+          id="gift-to"
+          v-model="recipientEmail"
+          type="email"
+          autocomplete="off"
+          :maxlength="READING_LIMITS.email"
+          placeholder="Leave empty to get it yourself"
+          :disabled="submitting"
+          :class="inputClass"
+        />
+        <p class="text-xs text-ash-450 mt-1.5">
+          Filled in: we send it to them and a copy to you. Empty: you get it, to forward or print.
+        </p>
+      </div>
+      <div>
+        <label for="gift-message" class="block text-sm font-medium text-ash-200 mb-1.5">
+          Your message <span class="font-normal text-ash-450">(optional, printed on the cover)</span>
+        </label>
+        <textarea
+          id="gift-message"
+          v-model="giftMessage"
+          rows="3"
+          :maxlength="READING_LIMITS.giftMessage"
+          :disabled="submitting"
+          :class="inputClass"
+        />
+      </div>
+    </fieldset>
 
     <button
       type="submit"

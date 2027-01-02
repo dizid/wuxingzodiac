@@ -92,6 +92,12 @@ export const routes: RouteRecordRaw[] = [
     component: () => import('@/pages/CompatibilityReadingPage.vue'),
   },
   {
+    // The same reading as a gift with a delivery date (T-1276)
+    path: '/reading/valentine',
+    name: 'reading-valentine',
+    component: () => import('@/pages/ValentineGiftPage.vue'),
+  },
+  {
     path: '/blog',
     name: 'blog',
     component: () => import('@/pages/BlogPage.vue'),

@@ -31,7 +31,7 @@ usePageSeo(
           <ul class="list-disc list-inside space-y-2 text-ash-400">
             <li><strong class="text-ash-200">Analytics data:</strong> We use Google Analytics 4 (GA4) to understand site usage. This includes anonymous page views, session duration, and general location data. No personally identifiable information is collected through analytics.</li>
             <li><strong class="text-ash-200">Email address:</strong> If you subscribe to our newsletter via Buttondown, your email is stored by Buttondown for email delivery purposes only. If you purchase a personal reading, your email is collected by Stripe for payment processing and receipt delivery, and kept in our order records so we can deliver your reading.</li>
-            <li><strong class="text-ash-200">Reading details:</strong> If you buy a personal reading, we collect the first name and birth date you enter (and the recipient name and gift message, if it is a gift). These are kept with your order at Stripe and used only to write your reading. The finished PDF is emailed to you; we don't keep a copy.</li>
+            <li><strong class="text-ash-200">Reading details:</strong> If you buy a personal reading, we collect the first name and birth date you enter (and, if it is a gift, the recipient name, gift message, delivery date and the recipient's email address if you give it). These are kept with your order at Stripe and used only to write your reading. The finished PDF is emailed to you; we don't keep a copy.</li>
             <li><strong class="text-ash-200">Payment information:</strong> All payment processing is handled by Stripe. We never store, see, or have access to your credit card details.</li>
           </ul>
         </section>
@@ -61,7 +61,7 @@ usePageSeo(
             <li><strong class="text-ash-200">Buttondown:</strong> Newsletter subscription management and email delivery.</li>
             <li><strong class="text-ash-200">Netlify:</strong> Website hosting and serverless function execution.</li>
             <li><strong class="text-ash-200">Anthropic (Claude API):</strong> Writes the text of personalized readings from the name and birth date you provide.</li>
-            <li><strong class="text-ash-200">Resend:</strong> Emails your personalized reading to you.</li>
+            <li><strong class="text-ash-200">Resend:</strong> Emails your personalized reading to you, or to the person you give it to.</li>
           </ul>
           <p class="mt-3">
             Each of these services has their own privacy policy governing how they handle your data.
