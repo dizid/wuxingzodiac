@@ -18,7 +18,7 @@ const PAGE_PATH = '/reading/valentine'
 
 usePageSeo(
   `Valentine Gift Reading for Two — ${COMPATIBILITY_READING_PRICE}`,
-  `A Valentine gift for the two of you: a ${COMPATIBILITY_READING_PAGE_COUNT}-page Chinese zodiac compatibility PDF with your message, emailed on the day you pick. ${COMPATIBILITY_READING_PRICE}.`,
+  `A Valentine gift for the two of you: an ${COMPATIBILITY_READING_PAGE_COUNT}-page Chinese zodiac compatibility PDF with your message, emailed on the day you pick. ${COMPATIBILITY_READING_PRICE}.`,
   PAGE_PATH,
 )
 if (!COMPATIBILITY_READING_LIVE) {
@@ -58,8 +58,8 @@ const steps = [
       <p class="text-ash-400 text-xs font-semibold uppercase tracking-widest mb-3">Valentine gift</p>
       <h1 class="multi-element-text font-display text-4xl md:text-6xl font-bold mb-5">Give them your story as a pair</h1>
       <p class="text-ash-300 text-lg md:text-xl max-w-2xl mx-auto mb-3">
-        A {{ COMPATIBILITY_READING_PAGE_COUNT }}-page reading for the two of you, based on both Chinese zodiac signs
-        and the five elements: love, communication, making up and five things to do together.
+        An {{ COMPATIBILITY_READING_PAGE_COUNT }}-page reading for the two of you, based on both Chinese zodiac signs
+        and the five elements. It covers love, communication, making up and five things to do together.
       </p>
       <p class="text-ash-200 text-lg mb-8">
         <span class="font-semibold">{{ COMPATIBILITY_READING_PRICE }}</span>
@@ -101,7 +101,7 @@ const steps = [
         loading="lazy"
         class="w-64 h-auto mx-auto rounded-xl ring-1 ring-ash-800 shadow-lg"
       />
-      <p class="text-ash-400 text-sm mt-3 mb-6">A sample cover. Yours has your names and your message.</p>
+      <p class="text-ash-400 text-sm mt-3 mb-6">A sample cover. Yours will show your names and your message.</p>
       <RouterLink :to="COMPATIBILITY_READING_PATH" class="text-sm font-medium text-ash-300 underline underline-offset-4 hover:text-ash-100">
         See more sample pages &rarr;
       </RouterLink>

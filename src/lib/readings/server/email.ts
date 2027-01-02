@@ -70,9 +70,9 @@ export async function sendGiftBookedEmail(to: string, input: ReadingInput): Prom
   const date = formatDeliveryDate(input.deliverOn!)
   const recipient = input.recipientEmail ?? 'you, to forward or print'
   const lines = [
-    `Your gift is booked. The ${label} for ${input.names.join(' & ')} is sent on ${date} to ${recipient}.`,
+    `Your gift is booked. The ${label} for ${input.names.join(' & ')} will be sent on ${date} to ${recipient}.`,
     input.recipientEmail ? 'You get a copy at the same moment.' : '',
-    'Wrong date or address? Reply to this email before then and we will change it.',
+    'Wrong date or address? Reply to this email before the delivery date and we will change it.',
   ].filter(Boolean)
   try {
     await sendEmail({

@@ -293,13 +293,13 @@ onBeforeUnmount(() => {
           Your Gift Is Booked
         </h1>
         <p class="text-ash-300 mb-4">
-          Your {{ productName }} is sent on <span class="font-semibold text-ash-100">{{ formatDeliveryDate(bookedFor) }}</span>
+          Your {{ productName }} will be sent on <span class="font-semibold text-ash-100">{{ formatDeliveryDate(bookedFor) }}</span>{{ ' ' }}
           <template v-if="sentDirect">to the person you chose, with a copy to </template>
           <template v-else>to </template>
           <span class="font-semibold text-ash-100 wrap-break-word">{{ inbox }}</span>.
         </p>
         <p class="text-ash-450 text-sm">
-          We've emailed you a confirmation. To change the date or address, just reply to it.
+          We've emailed you a confirmation. To change the date or address, just reply to that email.
         </p>
       </template>
 

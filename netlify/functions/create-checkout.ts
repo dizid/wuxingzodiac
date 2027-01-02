@@ -110,7 +110,7 @@ export default async (req: Request, context: Context) => {
 
     const siteUrl = returnOrigin(req, context)
     const delivery = input.deliverOn
-      ? ` Your gift is sent on ${formatDeliveryDate(input.deliverOn)} to ${input.recipientEmail ?? 'you'}.`
+      ? ` Your gift will be sent on ${formatDeliveryDate(input.deliverOn)} to ${input.recipientEmail ?? 'you'}.`
       : ''
 
     const session = await stripe.checkout.sessions.create({
