@@ -152,7 +152,7 @@ const shareDescription = computed(() => {
     <div v-if="COMPATIBILITY_READING_LIVE" class="glass rounded-2xl p-6 text-center">
       <h2 class="font-display text-lg font-semibold text-ash-100 mb-2">The full reading for the two of you</h2>
       <p class="text-ash-300 text-sm max-w-lg mx-auto mb-4">
-        A {{ COMPATIBILITY_READING_PAGE_COUNT }}-page PDF written to both of you by name: love, communication,
+        An {{ COMPATIBILITY_READING_PAGE_COUNT }}-page PDF written to both of you by name: love, communication,
         conflict and making up, money and work, your year together and 5 things to do together.
         {{ COMPATIBILITY_READING_PRICE }}, by email.
       </p>

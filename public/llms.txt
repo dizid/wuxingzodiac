@@ -1,6 +1,6 @@
 # Wu Xing Zodiac
 
-> Wu Xing Zodiac (https://wuxingzodiac.me) explains the Chinese zodiac through the five elements (Wu Xing): Wood, Fire, Earth, Metal and Water. Each of the 12 animal signs meets each element once in the 60-year cycle, giving 60 element-animal profiles (for example Metal Horse, Water Rabbit). Free sign calculator, profiles and compatibility pages; one optional paid product, a personal PDF reading. Made by dizid (https://dizid.com). For entertainment and self-reflection.
+> Wu Xing Zodiac (https://wuxingzodiac.me) explains the Chinese zodiac through the five elements (Wu Xing): Wood, Fire, Earth, Metal and Water. Each of the 12 animal signs meets each element once in the 60-year cycle, giving 60 element-animal profiles (for example Metal Horse, Water Rabbit). Free sign calculator, profiles and compatibility pages; two optional paid PDF readings, for one person or for two. Made by dizid (https://dizid.com). For entertainment and self-reflection.
 
 ## Free tools and reference pages
 - [Sign calculator](https://wuxingzodiac.me/calculator): enter a birth date and get your element-animal sign. It accounts for the Lunar New Year, so people born in January or February get the right year.
@@ -20,6 +20,11 @@
 - [Order page](https://wuxingzodiac.me/reading). An 8-page PDF written to the buyer by name, based on the Chinese zodiac sign of their birth year (element and animal) through the five elements: element balance and how to strengthen the weakest one, personality, strengths and blind spots, love, career and money, the year ahead until the next Lunar New Year, and five practical moves for the next 90 days.
 - Delivered by email as a PDF, usually within a few minutes after paying through Stripe. Inputs: first name, birth date, email.
 - It is not a full birth chart (no birth time), not a prediction or guarantee, and not medical, financial, legal or psychological advice.
+
+## Paid: WuXing Compatibility Reading for two ($14.90, once)
+- [Order page](https://wuxingzodiac.me/reading/compatibility). An 8-page PDF written to two people by name, based on both birth-year signs and the five elements: the pairing, love, communication, conflict, money and work, the zodiac year together, and five things to do together.
+- Delivered by email after paying through Stripe. Inputs: two first names, two birth dates, the buyer's email.
+- For entertainment and self-reflection, not relationship counselling.
 
 ## About
 - [About](https://wuxingzodiac.me/about), [Privacy](https://wuxingzodiac.me/privacy), [Terms](https://wuxingzodiac.me/terms).

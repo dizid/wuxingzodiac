@@ -18,7 +18,7 @@ import {
   COMPATIBILITY_READING_PAGE_COUNT,
 } from '@/lib/reading-offer'
 
-const pageDescription = `A ${COMPATIBILITY_READING_PAGE_COUNT}-page PDF for two people, based on both birth-year Chinese zodiac signs and the five elements, written to you both by name. ${COMPATIBILITY_READING_PRICE}, by email.`
+const pageDescription = `An ${COMPATIBILITY_READING_PAGE_COUNT}-page PDF for two people, based on both birth-year Chinese zodiac signs and the five elements, written to you both by name. ${COMPATIBILITY_READING_PRICE}, by email.`
 usePageSeo(`Compatibility Reading for Two — ${COMPATIBILITY_READING_PRICE} PDF`, pageDescription, '/reading/compatibility')
 if (!COMPATIBILITY_READING_LIVE) {
   useHead({ meta: [{ name: 'robots', content: 'noindex' }] })
@@ -94,7 +94,7 @@ const insidePages = computed(() => [
         <template v-else>A reading for the two of you</template>
       </h1>
       <p class="text-ash-300 text-lg md:text-xl max-w-2xl mx-auto mb-3">
-        A {{ COMPATIBILITY_READING_PAGE_COUNT }}-page personalized PDF based on both your birth-year signs and the
+        An {{ COMPATIBILITY_READING_PAGE_COUNT }}-page personalized PDF based on both your birth-year signs and the
         five elements, written to you both by name. It goes far beyond the free pair page.
       </p>
       <p class="text-ash-200 text-lg mb-8">
