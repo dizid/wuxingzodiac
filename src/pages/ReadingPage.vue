@@ -135,7 +135,7 @@ const faqs = computed(() => [
       </h1>
       <p class="text-ash-300 text-lg md:text-xl max-w-2xl mx-auto mb-3">
         An {{ READING_PAGE_COUNT }}-page personalized PDF based on your birth-year sign and the five elements,
-        written to you by name. A quiet moment for yourself, or a gift for someone you like.
+        written to you by name. A quiet moment for yourself, or a gift for someone you care about.
       </p>
       <p class="text-ash-200 text-lg mb-8">
         <span class="font-semibold">{{ READING_PRICE }} once</span>

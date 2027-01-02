@@ -43,7 +43,7 @@ test.describe('Desktop layout (1280x800)', () => {
     await waitForApp(page)
 
     // The main content container should not be full viewport width
-    const mainContent = page.locator('main, [class*="container"], [class*="max-w"]').first()
+    const mainContent = page.locator('main section[class*="max-w"]').first()
 
     if (await mainContent.count() > 0) {
       const box = await mainContent.boundingBox()

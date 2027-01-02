@@ -41,7 +41,7 @@ const animalTints = ['#ffe3cf', '#e6f3dc', '#fff0c9', '#e0eefb']
             Which Chinese zodiac sign are you?
           </h1>
           <p class="text-ash-300 text-lg md:text-xl mb-7">
-            Enter your birth date and meet your animal and your element. It&rsquo;s free, and you don&rsquo;t need an account.
+            Enter your birth date to meet your animal and your element. It&rsquo;s free, and you don&rsquo;t need an account.
           </p>
           <div class="flex flex-wrap justify-center md:justify-start gap-3">
             <RouterLink to="/calculator" class="btn-element text-lg text-center">
@@ -137,7 +137,7 @@ const animalTints = ['#ffe3cf', '#e6f3dc', '#fff0c9', '#e0eefb']
           2026: Year of the Fire Horse
         </h2>
         <p class="text-ash-300 text-lg mb-6 max-w-2xl mx-auto">
-          It comes round once every 60 years, and Fire Horses are known for their free spirit. The year runs until
+          It comes round once every 60 years, and Fire Horses are known for their free spirit. The year runs through
           5 February 2027. After that it&rsquo;s the turn of the
           <RouterLink to="/blog/2027-year-of-the-fire-goat" class="warm-link">Fire Goat</RouterLink>.
         </p>
@@ -163,7 +163,7 @@ const animalTints = ['#ffe3cf', '#e6f3dc', '#fff0c9', '#e0eefb']
         Zodiac Compatibility
       </h2>
       <p class="text-ash-300 text-lg max-w-2xl mx-auto mb-8">
-        You and your partner, your best friend or your mum: pick two signs and see how they get along. Free for any pair.
+        You and your partner, your best friend or your mom: pick two signs and see how they get along. Free for any pair.
       </p>
       <RouterLink to="/compatibility" class="btn-element text-lg px-8 py-3">
         Check Compatibility
