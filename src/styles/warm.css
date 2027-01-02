@@ -1,0 +1,180 @@
+/* ============================================
+   WARM THEME (T-1269, 2027 "liever maken")
+   Only on pages that call useWarmTheme(): home and the two reading pages.
+   It sets class="warm" on <body>; every other page keeps the dark look.
+
+   Tailwind's colour utilities read the variables below, so overriding them here
+   recolours the page, the top bar and the footer. The ash scale is turned around:
+   100 = darkest text … 950 = page background, same roles as in the dark theme.
+   ============================================ */
+
+body.warm {
+  --color-ash-50: #24140c;
+  --color-ash-100: #38221a;
+  --color-ash-200: #4a3126;
+  --color-ash-300: #5a4033;
+  --color-ash-400: #674c3d;
+  --color-ash-450: #735746;
+  --color-ash-500: #7d6150;
+  --color-ash-600: #cfa981;
+  --color-ash-700: #dcbd98;
+  --color-ash-800: #efdcc2;
+  --color-ash-900: #fff3e0;
+  --color-ash-950: #fff8ec;
+
+  /* Text colours that were picked for a dark background */
+  --color-wood-400: #15703a;
+  --color-fire-300: #8a2f0c;
+  --color-fire-400: #b93c0a;
+  --color-earth-400: #97490a;
+  --color-metal-400: #475569;
+  --color-water-400: #1d4ed8;
+  --color-red-400: #b91c1c;
+
+  --el-primary: #a33a0c;
+  --el-accent: #b93c0a;
+  --el-glow-rgb: 196, 122, 58;
+  --el-500: #d9601a;
+  --el-700: #b93c0a;
+  --el-800: #97490a;
+
+  --btn-from: #c2410c;
+  --btn-to: #cc4a0e;
+  --btn-text: #ffffff;
+  --btn-glow-rgb: 194, 65, 12;
+
+  --font-display: 'Fraunces', Georgia, serif;
+
+  color-scheme: light;
+}
+
+/* The brand name keeps its own letters */
+body.warm > #app nav,
+body.warm > #app footer {
+  --font-display: 'Cinzel', serif;
+}
+
+body.warm ::selection {
+  background: #fcd9a8;
+  color: #38221a;
+}
+
+/* No single word left alone on the last line of a heading */
+body.warm :is(h1, h2) {
+  text-wrap: balance;
+}
+
+/* Cards: cream paper with a soft shadow instead of dark glass */
+body.warm .glass {
+  background: #fffdf9;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  border-color: #f0dcc3;
+  box-shadow: 0 2px 0 #f3e2cb, 0 10px 24px -14px rgba(120, 66, 24, 0.28);
+}
+
+body.warm .glass-strong {
+  background: rgba(255, 250, 241, 0.94);
+  border-color: #f0dcc3;
+  border-width: 0 0 1px;
+}
+
+body.warm .element-glow {
+  box-shadow: 0 2px 0 rgba(var(--el-glow-rgb), 0.28), 0 12px 26px -14px rgba(var(--el-glow-rgb), 0.5);
+}
+
+/* Gradient text: darker stops, readable on cream */
+body.warm .element-text {
+  background-image: linear-gradient(135deg, var(--el-700), var(--el-800), var(--el-700));
+}
+
+body.warm .multi-element-text {
+  background-image: linear-gradient(135deg, #15703a, #b93c0a, #97490a, #475569, #1d4ed8);
+}
+
+/* Element-coloured buttons: one step darker, so white text stays readable */
+body.warm [data-element] {
+  --btn-from: var(--el-700);
+  --btn-to: var(--el-700);
+}
+
+body.warm .btn-element,
+body.warm .btn-outline {
+  display: inline-block;
+  border-radius: 9999px;
+}
+
+/* Second choice next to a .btn-element */
+.btn-outline {
+  display: inline-block;
+  padding: 0.75rem 1.5rem;
+  border: 2px solid var(--color-ash-600);
+  border-radius: 0.75rem;
+  color: var(--color-ash-200);
+  font-weight: 600;
+  transition: border-color 0.2s ease, background-color 0.2s ease;
+}
+
+.btn-outline:hover {
+  border-color: var(--color-ash-400);
+  color: var(--color-ash-100);
+}
+
+body.warm .btn-outline {
+  background: #fffdf9;
+}
+
+body.warm .btn-outline:hover {
+  background: #fff3e0;
+}
+
+/* The date field's calendar icon is drawn for the page's own colours */
+body.warm input[type='date'] {
+  color-scheme: light;
+}
+
+body.warm::-webkit-scrollbar-thumb {
+  background: #dcbd98;
+}
+
+/* Keyboard focus ring that shows on cream */
+body.warm :is(a, button, [tabindex]):focus-visible {
+  outline: 3px solid #1d4ed8;
+  outline-offset: 2px;
+}
+
+body.warm main:focus-visible {
+  outline: none;
+}
+
+/* Small drawings that gently float; still for visitors who prefer less motion */
+.warm-float {
+  animation: warm-float 5s ease-in-out infinite;
+}
+
+@keyframes warm-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-5px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .warm-float { animation: none; }
+}
+
+/* Text links on the warm pages */
+.warm-link {
+  color: #a33a0c;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+  text-decoration-color: #f0b98f;
+}
+
+.warm-link:hover {
+  color: #7a2a08;
+  text-decoration-color: currentColor;
+}
+
+.btn-small {
+  padding: 0.5rem 1.25rem;
+}

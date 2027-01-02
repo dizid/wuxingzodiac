@@ -5,7 +5,8 @@ import { getCssVar } from '../../helpers/theme'
 
 /**
  * Dark mode visual tests.
- * The site uses dark mode as default. These tests verify that the dark
+ * The site uses dark mode as default, except home and the reading pages (warm theme, T-1269),
+ * so these tests open the calculator. These tests verify that the dark
  * background, glass morphism cards, and element glow effects are applied.
  */
 
@@ -24,9 +25,9 @@ test.describe('Dark mode styling', () => {
     })
   })
 
-  // ── 1. Homepage dark background ───────────────────────────────────────────
-  test('homepage uses a dark background color', async ({ page }) => {
-    await page.goto('/')
+  // ── 1. Dark page background ───────────────────────────────────────────
+  test('calculator uses a dark background color', async ({ page }) => {
+    await page.goto('/calculator')
     await waitForApp(page)
 
     // Get the computed background colour of the body or root element
@@ -52,7 +53,7 @@ test.describe('Dark mode styling', () => {
 
   // ── 2. Glass card styling ──────────────────────────────────────────────────
   test('glass card elements have translucent / backdrop-filter styling', async ({ page }) => {
-    await page.goto('/')
+    await page.goto('/calculator')
     await waitForApp(page)
 
     // Look for elements with glass morphism styling
@@ -96,7 +97,7 @@ test.describe('Dark mode styling', () => {
 
   // ── 3. Text contrast (light text on dark background) ─────────────────────
   test('body text is light-coloured for contrast on the dark background', async ({ page }) => {
-    await page.goto('/')
+    await page.goto('/calculator')
     await waitForApp(page)
 
     // Get the computed colour of the main heading (H1)

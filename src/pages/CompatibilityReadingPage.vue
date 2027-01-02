@@ -7,6 +7,9 @@
 import { computed, ref, nextTick, onMounted, defineAsyncComponent, type Component } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import { useHead } from '@unhead/vue'
+import ReadingArt from '@/components/warm/ReadingArt.vue'
+import OfferOverview from '@/components/warm/OfferOverview.vue'
+import { useWarmTheme } from '@/composables/useWarmTheme'
 import { usePageSeo } from '@/composables/useSignSeo'
 import { useAnalytics } from '@/composables/useAnalytics'
 import { useReadingYear } from '@/composables/useReadingYear'
@@ -18,11 +21,13 @@ import {
   COMPATIBILITY_READING_PAGE_COUNT,
 } from '@/lib/reading-offer'
 
-const pageDescription = `A ${COMPATIBILITY_READING_PAGE_COUNT}-page PDF for two people, based on both birth-year Chinese zodiac signs and the five elements, written to you both by name. ${COMPATIBILITY_READING_PRICE}, by email.`
+const pageDescription = `An ${COMPATIBILITY_READING_PAGE_COUNT}-page PDF for two people, based on both birth-year Chinese zodiac signs and the five elements, written to you both by name. ${COMPATIBILITY_READING_PRICE}, by email.`
 usePageSeo(`Compatibility Reading for Two — ${COMPATIBILITY_READING_PRICE} PDF`, pageDescription, '/reading/compatibility')
 if (!COMPATIBILITY_READING_LIVE) {
   useHead({ meta: [{ name: 'robots', content: 'noindex' }] })
 }
+
+useWarmTheme()
 
 const route = useRoute()
 const { trackEvent } = useAnalytics()
@@ -87,23 +92,24 @@ const insidePages = computed(() => [
 
 <template>
   <div class="min-h-screen">
-    <section class="px-4 pt-16 pb-12 md:pt-24 text-center">
+    <section class="px-4 pt-8 pb-10 md:pt-12 text-center">
+      <ReadingArt pair class="w-72 md:w-96 h-auto mx-auto mb-5" />
       <p class="text-ash-400 text-xs font-semibold uppercase tracking-widest mb-3">WuXing Compatibility Reading</p>
-      <h1 class="multi-element-text font-display text-4xl md:text-6xl font-bold mb-5">
+      <h1 class="font-display text-4xl md:text-6xl font-bold text-ash-100 mb-5">
         <template v-if="picked">{{ picked.names[0] }} + {{ picked.names[1] }}</template>
         <template v-else>A reading for the two of you</template>
       </h1>
       <p class="text-ash-300 text-lg md:text-xl max-w-2xl mx-auto mb-3">
-        A {{ COMPATIBILITY_READING_PAGE_COUNT }}-page personalized PDF based on both your birth-year signs and the
+        An {{ COMPATIBILITY_READING_PAGE_COUNT }}-page personalized PDF based on both your birth-year signs and the
         five elements, written to you both by name. It goes far beyond the free pair page.
       </p>
       <p class="text-ash-200 text-lg mb-8">
-        <span class="font-semibold">{{ COMPATIBILITY_READING_PRICE }}</span>
-        <span class="text-ash-400"> &middot; delivered by email</span>
+        <span class="font-semibold">{{ COMPATIBILITY_READING_PRICE }} once</span>
+        <span class="text-ash-300"> &middot; delivered by email</span>
       </p>
       <div ref="actionSection" class="max-w-xl mx-auto">
         <template v-if="IntakeForm">
-          <div v-if="showForm" class="glass rounded-2xl p-6 md:p-8">
+          <div v-if="showForm" class="glass rounded-3xl p-6 md:p-8">
             <component :is="IntakeForm" :expected-slugs="picked?.slugs" :expected-names="picked?.names" />
           </div>
           <form v-else :action="COMPATIBILITY_READING_PATH" method="get">
@@ -134,7 +140,7 @@ const insidePages = computed(() => [
 
     <!-- Sample pages: swipe on mobile, three columns from sm up (same as /reading) -->
     <section class="px-4 py-10 max-w-5xl mx-auto">
-      <h2 class="font-display text-2xl md:text-3xl font-bold text-center text-ash-100 mb-2">A look inside</h2>
+      <h2 class="font-display text-3xl md:text-4xl font-bold text-center text-ash-100 mb-2">A look inside</h2>
       <p class="text-ash-400 text-sm text-center mb-8">
         Sample pages from a reading for Anna (Metal Horse) and Ben (Metal Goat). Yours is written for you two.
       </p>
@@ -166,13 +172,13 @@ const insidePages = computed(() => [
     </section>
 
     <section class="px-4 py-10 max-w-3xl mx-auto">
-      <h2 class="font-display text-2xl md:text-3xl font-bold text-center text-ash-100 mb-8">What&rsquo;s inside</h2>
-      <ol class="glass rounded-2xl p-6 md:p-8 space-y-4">
+      <h2 class="font-display text-3xl md:text-4xl font-bold text-center text-ash-100 mb-8">What&rsquo;s inside</h2>
+      <ol class="glass rounded-3xl p-6 md:p-8 space-y-4">
         <li v-for="(page, index) in insidePages" :key="page.title" class="flex gap-4">
           <span class="text-ash-450 font-mono text-sm pt-0.5">{{ String(index + 1).padStart(2, '0') }}</span>
           <div>
             <h3 class="text-ash-100 font-semibold">{{ page.title }}</h3>
-            <p class="text-ash-400 text-sm">{{ page.detail }}</p>
+            <p class="text-ash-300">{{ page.detail }}</p>
           </div>
         </li>
       </ol>
@@ -181,5 +187,8 @@ const insidePages = computed(() => [
         and self-reflection, not relationship counselling or any other advice.
       </p>
     </section>
+
+    <!-- Free, paid, how you pay (only says "pay" while this reading is on sale) -->
+    <OfferOverview v-if="COMPATIBILITY_READING_LIVE" placement="compatibility_reading_page" current="compatibility" />
   </div>
 </template>
