@@ -36,7 +36,7 @@ const TIES: Record<Relation, { label: string; line: string }> = {
   },
   neutral: {
     label: 'A steady tie with the Goat',
-    line: 'No clash and no special bond: a calm page on which you can write your own year.',
+    line: 'No clash and no special bond: a calm year to make your own.',
   },
 }
 
