@@ -31,7 +31,7 @@
     "@axe-core/playwright": "^4.11.1",
     "@netlify/blobs": "^10.7.0",
     "@netlify/vite-plugin": "^2.10.0",
-    "@playwright/test": "^1.58.2",
+    "@playwright/test": "1.58.2",
     "@tailwindcss/vite": "^4.1.18",
     "@tsconfig/node24": "^24.0.4",
     "@types/jsdom": "^27.0.0",
