@@ -9,6 +9,7 @@ import type { Context } from '@netlify/functions'
 import stripeWebhook from '../functions/stripe-webhook'
 import generateReadingBackground from '../functions/generate-reading-background'
 import { toStripeMetadata, type ReadingInput } from '../../src/lib/readings/types'
+import { bookGiftOrder } from '../../src/lib/readings/server/orders'
 import { signReadingTrigger, TRIGGER_SIGNATURE_HEADER } from '../../src/lib/readings/server/trigger'
 
 const {
@@ -19,7 +20,7 @@ const {
   sqlCalls: [] as string[],
   generateReading: vi.fn(),
   // In-memory stand-in for the report_orders row of the test order
-  order: { status: 'queued' as string, attempts: 0, claimError: null as Error | null },
+  order: { status: 'queued' as string, attempts: 0, claimError: null as Error | null, booked: false, bookError: null as Error | null },
   markDelivered: vi.fn(),
   markFailed: vi.fn(),
 }))
@@ -56,6 +57,13 @@ vi.mock('../../src/lib/readings/server/orders', async (importOriginal) => {
       order.status = 'generating'
       order.attempts += 1
       return { attempt: order.attempts }
+    }),
+    // True for the first booking only, like the real INSERT … ON CONFLICT
+    bookGiftOrder: vi.fn(async () => {
+      if (order.bookError) throw order.bookError
+      if (order.booked || order.status !== 'queued') return false
+      order.booked = true
+      return true
     }),
     markReadingDelivered: markDelivered,
     markReadingFailed: markFailed,
@@ -113,6 +121,8 @@ beforeEach(() => {
   order.status = 'queued'
   order.attempts = 0
   order.claimError = null
+  order.booked = false
+  order.bookError = null
   sqlCalls.length = 0
   resendEmails = []
   backgroundRuns = []
@@ -324,5 +334,83 @@ describe('generator failure paths', () => {
     await generateReadingBackground(backgroundRequest(), context)
     expect(generateReading).not.toHaveBeenCalled()
     expect(order.attempts).toBe(0)
+  })
+})
+
+// Gift booked for a later date (T-1276)
+describe('booked gift', () => {
+  const giftInput: ReadingInput = {
+    ...input,
+    isGift: true,
+    recipientName: 'Anna',
+    deliverOn: '2027-02-14',
+    recipientEmail: 'valentine@example.com',
+  }
+
+  function giftSession(refunded: boolean) {
+    retrieveSession.mockResolvedValue({
+      ...paidSession,
+      metadata: toStripeMetadata(giftInput, 'metal-horse'),
+      payment_intent: { id: 'pi_test_1', latest_charge: { refunded } },
+    })
+    generateReading.mockResolvedValue({ context: { ...readingContext, input: giftInput }, pdf: PDF })
+  }
+
+  async function runAt(time: string) {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date(time))
+    try {
+      await generateReadingBackground(backgroundRequest(), context)
+    } finally {
+      vi.useRealTimers()
+    }
+  }
+
+  it('before the date: stores and confirms the booking, no reading is written', async () => {
+    giftSession(false)
+    await runAt('2027-01-02T12:00:00Z')
+    expect(bookGiftOrder).toHaveBeenLastCalledWith({
+      sessionId: SESSION, paymentIntent: 'pi_test_1', email: BUYER, signSlug: 'metal-horse', amountCents: 990, currency: 'usd',
+    })
+    expect(generateReading).not.toHaveBeenCalled()
+    expect(order.attempts).toBe(0)
+    expect(resendEmails).toHaveLength(1)
+    expect(resendEmails[0]).toMatchObject({ to: [BUYER], subject: 'Your gift is booked for 14 February 2027' })
+  })
+
+  it('repeated webhooks before the date confirm the booking once (T-1562)', async () => {
+    giftSession(false)
+    await runAt('2027-01-02T12:00:00Z')
+    await runAt('2027-01-02T12:01:00Z')
+    await runAt('2027-01-20T12:00:00Z')
+    expect(resendEmails).toHaveLength(1)
+    await runAt('2027-02-14T09:05:00Z')
+    expect(order.status).toBe('delivered')
+    expect(resendEmails).toHaveLength(2)
+  })
+
+  it('booking not stored: no confirmation, and the gift still goes out on its date (T-1562)', async () => {
+    giftSession(false)
+    order.bookError = new Error('Neon: connection terminated')
+    await runAt('2027-01-02T12:00:00Z')
+    expect(resendEmails).toHaveLength(0)
+    order.bookError = null
+    await runAt('2027-02-14T09:05:00Z')
+    expect(order.status).toBe('delivered')
+  })
+
+  it('on the date: sends to the recipient with a blind copy to the buyer', async () => {
+    giftSession(false)
+    await runAt('2027-02-14T09:05:00Z')
+    expect(order.status).toBe('delivered')
+    expect(resendEmails).toHaveLength(1)
+    expect(resendEmails[0]).toMatchObject({ to: ['valentine@example.com'], bcc: [BUYER] })
+  })
+
+  it('refunded before the date: nothing is sent', async () => {
+    giftSession(true)
+    await runAt('2027-02-14T09:05:00Z')
+    expect(generateReading).not.toHaveBeenCalled()
+    expect(resendEmails).toHaveLength(0)
   })
 })

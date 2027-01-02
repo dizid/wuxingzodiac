@@ -38,6 +38,10 @@ export interface ReadingInput {
   /** Who receives the gift — shown on the cover. Defaults to names[0]. */
   recipientName?: string
   giftMessage?: string
+  /** Gift only: send on this date (YYYY-MM-DD, see server-side delivery.ts). Unset = send right away. */
+  deliverOn?: string
+  /** Gift only: email the reading to this person (the buyer gets a copy). Unset = to the buyer. */
+  recipientEmail?: string
 }
 
 /** Request body accepted by /api/create-checkout */
@@ -49,6 +53,8 @@ export interface CheckoutRequestBody {
   isGift: boolean
   recipientName?: string
   giftMessage?: string
+  deliverOn?: string
+  recipientEmail?: string
 }
 
 // Field limits — also keep Stripe metadata values under its 500-char cap
@@ -94,19 +100,21 @@ export function todayIso(now: Date = new Date()): string {
   return now.toISOString().slice(0, 10)
 }
 
+/** True for a real calendar date written as YYYY-MM-DD */
+function isCalendarDate(value: string): boolean {
+  const match = ISO_DATE_PATTERN.exec(value)
+  if (!match) return false
+  const [year, month, day] = [Number(match[1]), Number(match[2]), Number(match[3])]
+  const date = new Date(Date.UTC(year, month - 1, day))
+  return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day
+}
+
 /**
  * Check that a string is a real calendar date (YYYY-MM-DD) between
  * MIN_BIRTH_DATE and today. Returns an error message or null.
  */
 export function validateBirthDate(value: string, now: Date = new Date()): string | null {
-  const match = ISO_DATE_PATTERN.exec(value)
-  if (!match) return 'Birth date must be a valid date'
-
-  const [year, month, day] = [Number(match[1]), Number(match[2]), Number(match[3])]
-  const date = new Date(Date.UTC(year, month - 1, day))
-  const isRealDate =
-    date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day
-  if (!isRealDate) return 'Birth date must be a valid date'
+  if (!isCalendarDate(value)) return 'Birth date must be a valid date'
 
   if (value < MIN_BIRTH_DATE) return 'Birth dates before 1924 are not supported'
   if (value > todayIso(now)) return 'Birth date cannot be in the future'
@@ -165,6 +173,22 @@ export function validateReadingInput(raw: unknown, now: Date = new Date()): Vali
 
     input.recipientName = recipientName
     if (giftMessage) input.giftMessage = giftMessage
+
+    // Format only: the allowed range is checked when ordering (validateDeliveryDate),
+    // because a paid order is read back after its delivery date
+    const deliverOn = cleanText(body.deliverOn)
+    if (deliverOn) {
+      if (!isCalendarDate(deliverOn)) return { ok: false, error: 'Delivery date must be a valid date' }
+      input.deliverOn = deliverOn
+    }
+
+    const recipientEmail = cleanText(body.recipientEmail).toLowerCase()
+    if (recipientEmail) {
+      if (recipientEmail.length > READING_LIMITS.email || !EMAIL_PATTERN.test(recipientEmail)) {
+        return { ok: false, error: 'Please enter a valid email address for the person receiving the gift' }
+      }
+      input.recipientEmail = recipientEmail
+    }
   }
 
   return { ok: true, input }
@@ -188,6 +212,8 @@ export function toStripeMetadata(input: ReadingInput, signSlug: string): Record<
     is_gift: input.isGift ? 'true' : 'false',
     recipient_name: input.recipientName ?? '',
     gift_message: input.giftMessage ?? '',
+    deliver_on: input.deliverOn ?? '',
+    recipient_email: input.recipientEmail ?? '',
   }
 }
 
@@ -217,6 +243,8 @@ export function fromStripeMetadata(metadata: Record<string, string> | null | und
     isGift: metadata.is_gift === 'true',
     recipientName: metadata.recipient_name,
     giftMessage: metadata.gift_message,
+    deliverOn: metadata.deliver_on,
+    recipientEmail: metadata.recipient_email,
   })
   return result.ok ? result.input : null
 }

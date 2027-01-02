@@ -2,6 +2,7 @@ import type { Config, Context } from "@netlify/functions"
 import Stripe from 'stripe'
 import { validateReadingInput, toStripeMetadata, READING_TYPES, type ReadingType } from '../../src/lib/readings/types'
 import { getSignForBirthDate } from '../../src/lib/readings/sign'
+import { validateDeliveryDate, formatDeliveryDate } from '../../src/lib/readings/delivery'
 
 function jsonResponse(body: Record<string, unknown>, status: number) {
   return new Response(JSON.stringify(body), {
@@ -78,7 +79,7 @@ export default async (req: Request, context: Context) => {
   const plugaffRef = readAffiliateRef(req.headers.get('cookie'))
 
   try {
-    // Body: { readingType, names[], birthDates[], email, isGift, recipientName?, giftMessage? }
+    // Body: { readingType, names[], birthDates[], email, isGift, recipientName?, giftMessage?, deliverOn?, recipientEmail? }
     const body: unknown = await req.json().catch(() => null)
     const validation = validateReadingInput(body)
     if (!validation.ok) {
@@ -88,6 +89,11 @@ export default async (req: Request, context: Context) => {
     const input = validation.input
     if (!READING_TYPES[input.type].available) {
       return jsonResponse({ error: 'This reading is not available yet' }, 400)
+    }
+
+    const dateError = input.deliverOn ? validateDeliveryDate(input.deliverOn) : null
+    if (dateError) {
+      return jsonResponse({ error: dateError }, 400)
     }
 
     // Each reading type has its own Stripe price. The Compatibility Reading
@@ -103,6 +109,9 @@ export default async (req: Request, context: Context) => {
     const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!)
 
     const siteUrl = returnOrigin(req, context)
+    const delivery = input.deliverOn
+      ? ` Your gift will be sent on ${formatDeliveryDate(input.deliverOn)} to ${input.recipientEmail ?? 'you'}.`
+      : ''
 
     const session = await stripe.checkout.sessions.create({
       mode: 'payment',
@@ -117,13 +126,13 @@ export default async (req: Request, context: Context) => {
       custom_text: {
         submit: {
           message: input.type === 'relationship'
-            ? `Your ${READING_TYPES[input.type].label} is based on your two birth-year signs (${sign.name} and ${getSignForBirthDate(input.birthDates[1]!).name}) and the five elements, written for you both by name, and emailed to you as a PDF.`
+            ? `Your ${READING_TYPES[input.type].label} is based on your two birth-year signs (${sign.name} and ${getSignForBirthDate(input.birthDates[1]!).name}) and the five elements, written for you both by name, and emailed ${input.recipientEmail ? '' : 'to you '}as a PDF.${delivery}`
             : `Your ${READING_TYPES[input.type].label} is based on your birth-year sign (${sign.name}) and the five elements, written for you by name, and emailed to you as a PDF.`,
         },
       },
-      success_url: `${siteUrl}/report/download?session_id={CHECKOUT_SESSION_ID}${input.type === 'relationship' ? '&reading=compatibility' : ''}`,
+      success_url: `${siteUrl}/report/download?session_id={CHECKOUT_SESSION_ID}${input.type === 'relationship' ? '&reading=compatibility' : ''}${input.deliverOn ? `&deliver=${input.deliverOn}` : ''}${input.recipientEmail ? '&sent=direct' : ''}`,
       // Back to the page the reading is ordered from
-      cancel_url: input.type === 'relationship' ? `${siteUrl}/reading/compatibility` : `${siteUrl}/reading`,
+      cancel_url: input.type === 'relationship' ? `${siteUrl}/reading/${input.isGift ? 'valentine' : 'compatibility'}` : `${siteUrl}/reading`,
     })
 
     return jsonResponse({ url: session.url }, 200)

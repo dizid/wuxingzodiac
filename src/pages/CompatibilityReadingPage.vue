@@ -123,6 +123,10 @@ const insidePages = computed(() => [
           </form>
         </template>
         <p v-else class="text-ash-400">Coming soon. Meanwhile, the free pair pages show your match.</p>
+        <p v-if="IntakeForm" class="mt-5 text-sm text-ash-400">
+          Giving it as a present?
+          <RouterLink to="/reading/valentine" class="underline underline-offset-4 hover:text-ash-100">Send it on the day you choose</RouterLink>
+        </p>
         <RouterLink
           :to="picked ? `/compatibility/${picked.slugs[0]}/${picked.slugs[1]}` : '/compatibility'"
           class="inline-block mt-6 text-sm font-medium text-ash-300 underline underline-offset-4 hover:text-ash-100 transition-colors"

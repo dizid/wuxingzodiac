@@ -4,6 +4,7 @@ import { onBeforeRouteLeave, useRoute } from 'vue-router'
 import { useHead } from '@unhead/vue'
 import { usePageSeo } from '@/composables/useSignSeo'
 import { useAnalytics } from '@/composables/useAnalytics'
+import { deliveryTime, formatDeliveryDate } from '@/lib/readings/delivery'
 
 usePageSeo(
   'Download Your Reading',
@@ -30,7 +31,7 @@ onBeforeRouteLeave((to) => {
 const { trackEvent } = useAnalytics()
 const route = useRoute()
 
-type PageState = 'loading' | 'race-condition' | 'generating' | 'delivered' | 'ready' | 'downloading' | 'error'
+type PageState = 'loading' | 'race-condition' | 'scheduled' | 'generating' | 'delivered' | 'ready' | 'downloading' | 'error'
 
 const state = ref<PageState>('loading')
 const errorMessage = ref('')
@@ -65,6 +66,14 @@ const inbox = computed(() => maskedEmail.value || 'your email')
 const supportMailto = computed(
   () => `mailto:marc@dizid.com?subject=${encodeURIComponent(`Wu Xing reading, session ${getSessionId()}`)}`,
 )
+
+// Gift orders (T-1276): the success URL carries the booked date and whether it goes straight
+// to the person receiving it. Only decides what this page says.
+const bookedFor = computed(() => {
+  const date = route.query.deliver
+  return typeof date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : ''
+})
+const sentDirect = computed(() => route.query.sent === 'direct')
 
 // session_id: personalized readings (Stripe success_url); session: legacy Blueprint links
 function getSessionId(): string {
@@ -127,6 +136,12 @@ async function checkOrderStatus() {
       productName.value = 'Compatibility Reading'
     }
     maskedEmail.value = data.email || ''
+
+    // A gift booked for later: nothing to wait for on this page
+    if (data.status === 'generating' && (deliveryTime(bookedFor.value) ?? 0) > Date.now()) {
+      state.value = 'scheduled'
+      return
+    }
 
     // Personalized reading still being written — keep polling until it's emailed
     if (data.status === 'generating') {
@@ -271,6 +286,23 @@ onBeforeUnmount(() => {
         </div>
       </template>
 
+      <!-- Gift booked for a later date (T-1276) -->
+      <template v-else-if="state === 'scheduled'">
+        <div class="text-5xl mb-6">&#127873;</div>
+        <h1 class="font-display text-2xl md:text-3xl font-bold text-ash-100 mb-4">
+          Your Gift Is Booked
+        </h1>
+        <p class="text-ash-300 mb-4">
+          Your {{ productName }} will be sent on <span class="font-semibold text-ash-100">{{ formatDeliveryDate(bookedFor) }}</span>{{ ' ' }}
+          <template v-if="sentDirect">to the person you chose, with a copy to </template>
+          <template v-else>to </template>
+          <span class="font-semibold text-ash-100 wrap-break-word">{{ inbox }}</span>.
+        </p>
+        <p class="text-ash-450 text-sm">
+          We've emailed you a confirmation. To change the date or address, just reply to that email.
+        </p>
+      </template>
+
       <!-- Delivered: the PDF was emailed (nothing is stored to download) -->
       <template v-else-if="state === 'delivered'">
         <div class="text-5xl mb-6">&#128236;</div>
@@ -279,7 +311,7 @@ onBeforeUnmount(() => {
         </h1>
         <p class="text-ash-300 mb-4">
           We've emailed your {{ productName }} (<span class="font-semibold text-ash-100">{{ signName }}</span>)
-          to <span class="font-semibold text-ash-100 wrap-break-word">{{ inbox }}</span> as a PDF.
+          to <template v-if="sentDirect">the person you chose, with a copy to </template><span class="font-semibold text-ash-100 wrap-break-word">{{ inbox }}</span> as a PDF.
         </p>
         <p class="text-ash-450 text-sm">
           Not there in a minute? Check your spam or promotions folder. Keep the email &mdash; it's your only copy.
