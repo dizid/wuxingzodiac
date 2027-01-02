@@ -4,6 +4,7 @@ import { neon } from '@neondatabase/serverless'
 import { READING_PRODUCT } from '../../src/lib/readings/types'
 import { sendOwnerAlert } from '../../src/lib/readings/server/email'
 import { MAX_READING_ATTEMPTS } from '../../src/lib/readings/server/orders'
+import { startReadingGenerator } from '../../src/lib/readings/server/trigger'
 
 /**
  * Scheduled every 15 minutes. Makes sure no paid reading is silently stuck:
@@ -98,11 +99,7 @@ export default async (_req: Request, context: Context) => {
 
     if (canRetry) {
       try {
-        const res = await fetch(`${siteUrl}/.netlify/functions/generate-reading-background`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ sessionId: session.id }),
-        })
+        const res = await startReadingGenerator(siteUrl, session.id)
         if (!res.ok) console.error(`reading-sweeper: generator returned ${res.status} for ${session.id}`)
       } catch (error) {
         console.error(`reading-sweeper: could not reach the generator for ${session.id}:`, error instanceof Error ? error.message : error)

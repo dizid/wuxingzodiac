@@ -1,4 +1,4 @@
-import type { Context } from "@netlify/functions"
+import type { Config, Context } from "@netlify/functions"
 import Stripe from 'stripe'
 import { validateReadingInput, toStripeMetadata, READING_TYPES, type ReadingType } from '../../src/lib/readings/types'
 import { getSignForBirthDate } from '../../src/lib/readings/sign'
@@ -66,6 +66,11 @@ export default async (req: Request, context: Context) => {
     return jsonResponse({ error: 'Method not allowed' }, 405)
   }
 
+  // "/api/create-checkout/" also reaches this function, but outside the rate limit
+  if (new URL(req.url).pathname.endsWith('/')) {
+    return jsonResponse({ error: 'Not found' }, 404)
+  }
+
   if (!isReadingLive()) {
     return jsonResponse({ error: 'The personal reading is not on sale yet.' }, 410)
   }
@@ -129,4 +134,11 @@ export default async (req: Request, context: Context) => {
   }
 }
 
-export const config = { path: "/api/create-checkout" }
+// Every valid order opens a Stripe session on an account shared with other apps, so
+// one visitor can't open them without limit. Netlify only enforces rate limits while
+// at most 2 functions have one (this and newsletter-subscribe.ts). Keep these literals:
+// Netlify reads them at build time.
+export const config: Config = {
+  path: "/api/create-checkout",
+  rateLimit: { windowLimit: 10, windowSize: 60, aggregateBy: ["ip", "domain"] },
+}

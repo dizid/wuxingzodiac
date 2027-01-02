@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
-import { useRoute } from 'vue-router'
+import { onBeforeRouteLeave, useRoute } from 'vue-router'
 import { useHead } from '@unhead/vue'
 import { usePageSeo } from '@/composables/useSignSeo'
 import { useAnalytics } from '@/composables/useAnalytics'
@@ -13,7 +13,18 @@ usePageSeo(
 
 // Private post-purchase page: keep it out of search results (also excluded from the sitemap in vite.config.ts)
 useHead({
-  meta: [{ name: 'robots', content: 'noindex' }],
+  meta: [
+    { name: 'robots', content: 'noindex' },
+    // The address holds the buyer's Stripe session id: the next page only learns the site, not the full address
+    { name: 'referrer', content: 'strict-origin' },
+  ],
+})
+
+// Leave with a normal page load. On an in-app page change Google Analytics reports the
+// previous address, session id included, as the referrer (the rest is in public/ga-init.js).
+onBeforeRouteLeave((to) => {
+  window.location.assign(to.fullPath)
+  return false
 })
 
 const { trackEvent } = useAnalytics()
@@ -131,7 +142,7 @@ async function checkOrderStatus() {
 
     if (data.status === 'delivered') {
       state.value = 'delivered'
-      trackEvent('reading_delivered_view', { session: sessionId, sign: signName.value })
+      trackEvent('reading_delivered_view', { sign: signName.value })
       return
     }
 
@@ -145,7 +156,7 @@ async function checkOrderStatus() {
     downloadUrl.value = `/api/download-report?session_id=${encodeURIComponent(sessionId)}&token=${encodeURIComponent(data.downloadToken || '')}`
     state.value = 'ready'
 
-    trackEvent('blueprint_download_ready', { session: sessionId, product: productName.value })
+    trackEvent('blueprint_download_ready', { product: productName.value })
   } catch (e) {
     // fetch() itself failed (offline for a moment): try again before giving up
     if (e instanceof TypeError && serverRetries < MAX_SERVER_RETRIES) {
